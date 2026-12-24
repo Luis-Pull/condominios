@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+#
+# Prepares this clone to contribute to the repository: verifies the tools and
+# the Git identity, makes Git sign the commits of this clone and enables the
+# hooks of the repository in it.
+#
+# Usage: bin/contributor-setup [<public SSH key>]
+#
+# The public SSH key signs the commits. Without the argument, it is
+# ~/.ssh/id_ed25519.pub. A computer that already signs, or that already has a
+# signing key, keeps its key.
+#
+# Everything that can be verified is verified before anything is changed.
+# What only you can decide is not done for you: the script stops and shows
+# the command to run.
+#
+# The script changes the configuration of this clone, never the global
+# configuration of Git, and it registers the signing key in your GitHub
+# account.
+
+set -euo pipefail
+
+fail() {
+  printf 'error: %s\n' "$1" >&2
+  exit 1
+}
+
+warn() {
+  printf 'warning: %s\n' "$1" >&2
+}
+
+# --- Tools -------------------------------------------------------------------
+
+command -v git >/dev/null || fail 'Git is not installed. Run: brew install git'
+
+# Git signs commits with an SSH key since the version 2.34.
+read -r major minor < <(git --version | sed -E 's/[^0-9]*([0-9]+)\.([0-9]+).*/\1 \2/')
+
+if [ "$major" -lt 2 ] || { [ "$major" -eq 2 ] && [ "$minor" -lt 34 ]; }; then
+  fail "Git 2.34 or later is required, and this is $major.$minor. Run: brew upgrade git"
+fi
+
+command -v gh >/dev/null || fail 'The GitHub CLI is not installed. Run: brew install gh'
+gh auth status >/dev/null 2>&1 || fail 'The GitHub CLI has no session. Run: gh auth login'
+
+# The pre-commit hook of the repository rejects every commit without gitleaks.
+command -v gitleaks >/dev/null || fail 'gitleaks is not installed. Run: brew install gitleaks'
+gitleaks git --help >/dev/null 2>&1 || fail 'gitleaks 8.19 or later is required. Run: brew upgrade gitleaks'
+
+echo 'Git, the GitHub CLI and gitleaks are ready.'
+
+# --- This clone --------------------------------------------------------------
+
+# The folder of this script is bin, in the root of its clone.
+root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null) || root=''
+
+if [ -z "$root" ] || ! [ -f "$root/.githooks/pre-commit" ]; then
+  fail 'This script must be run as a file of its clone of the repository: bin/contributor-setup'
+fi
+
+# The configuration that Git applies to a commit of this clone: the system,
+# the global and the local ones, with the files that they include.
+config() {
+  git -C "$root" config "$@"
+}
+
+# --- Git identity ------------------------------------------------------------
+
+name=$(config user.name || true)
+email=$(config user.email || true)
+
+[ -n "$name" ] || fail 'Git has no name for your commits. Run: git config --global user.name "<your name>"'
+[ -n "$email" ] || fail 'Git has no email address for your commits. Run: git config --global user.email "<an email address of your GitHub account>"'
+
+echo "Git identity: $name <$email>."
+
+# --- Commit signing: what to do ------------------------------------------------
+
+# Succeeds when the file is a public SSH key, and not a private one.
+is_public_key() {
+  [ -f "$1" ] && head -n 1 "$1" \
+    | grep -qE '^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com) [A-Za-z0-9+/]+=*( |$)'
+}
+
+signs=$(config --type=bool commit.gpgsign 2>/dev/null || true)
+current=$(config user.signingkey || true)
+argument=${1:-}
+
+# An empty argument is not "no argument": the default key must not be taken by mistake.
+[ $# -eq 0 ] || [ -n "$argument" ] || fail 'The argument is empty. Pass the file of a public SSH key, or no argument.'
+
+# sign: keep (Git signs already), enable (with the key that Git has) or
+# configure (with an SSH key). key: the file of the public SSH key that signs.
+# public: its type and its key, as GitHub lists a signing key.
+key=''
+public=''
+
+if [ "$signs" = true ]; then
+  sign=keep
+elif [ -n "$current" ]; then
+  sign=enable
+else
+  sign=configure
+fi
+
+# A signing key that Git has is never replaced: the contributor changes it, with these commands.
+change='git config --local gpg.format ssh && git config --local user.signingkey'
+another="$change <another public SSH key>, and then this script again"
+
+if [ "$sign" != configure ] && [ -n "$argument" ]; then
+  warn "The key $argument is not used: Git already has a signing key, ${current:-the default one}, and this script never replaces it. To sign the commits of this clone with it, run: $change \"$argument\", and then this script again."
+fi
+
+if [ "$sign" = configure ]; then
+  key=${argument:-$HOME/.ssh/id_ed25519.pub}
+
+  [ -d "$key" ] && fail "$key is a folder, not a public SSH key. Pass the file of the public key: its name usually ends with .pub."
+  [ -f "$key" ] || fail "The SSH key $key does not exist. Create it with: ssh-keygen -t ed25519, or pass another public key as the argument."
+  is_public_key "$key" || fail "$key is not a public SSH key. Pass the public key: the name of its file usually ends with .pub."
+
+  key=$(cd "$(dirname "$key")" && pwd)/$(basename "$key")
+
+  # The call that Git makes for every commit. A key that cannot sign would
+  # make Git reject every commit of this clone.
+  problem=$(printf 'test' | ssh-keygen -Y sign -n git -f "$key" 2>&1 >/dev/null) \
+    || fail "The key $key cannot sign: $problem"
+fi
+
+if [ "$sign" != configure ]; then
+  # The signing that Git does for every commit, with the key and the program
+  # that it has: a key that cannot sign, like one that expired, one whose file
+  # is missing or one of a program that is not installed, makes Git reject
+  # every commit. The commit that is signed here belongs to no branch.
+  problem=$(git -C "$root" commit-tree -S "$(git -C "$root" mktree </dev/null)" -m 'Signing test' </dev/null 2>&1 >/dev/null) \
+    || fail "The signing key that Git has, ${current:-the default one}, cannot sign: $problem
+Repair the key, or sign the commits of this clone with another one: $another."
+fi
+
+# The public part of an SSH key that Git already has. Git accepts the file of
+# the public key, the file of the private key, and the key itself ("key::").
+unreadable=''
+
+if [ "$sign" != configure ] && [ "$(config gpg.format || true)" = ssh ]; then
+  # Git expands the "~" that starts a path of its configuration.
+  current=$(config --type=path user.signingkey || true)
+
+  case $current in
+    # The key itself: after "key::", or alone, as older versions of Git wrote it.
+    key::* | ssh-*\ * | ecdsa-*\ * | sk-*\ *)
+      public=$(printf '%s\n' "${current#key::}" | sed 's/^ *//' | cut -d ' ' -f 1,2)
+      ;;
+    *)
+      if is_public_key "$current"; then
+        key=$current
+      elif is_public_key "$current.pub"; then
+        key=$current.pub
+      elif [ -f "$current" ]; then
+        # Without a passphrase to ask for: a key that has one is not read here.
+        public=$(ssh-keygen -y -P '' -f "$current" 2>/dev/null | cut -d ' ' -f 1,2 || true)
+      fi
+      ;;
+  esac
+
+  [ -n "$key" ] || [ -n "$public" ] || unreadable=yes
+fi
+
+if [ -n "$key" ]; then
+  # The type and the key, without the comment that follows them.
+  public=$(head -n 1 "$key" | cut -d ' ' -f 1,2)
+fi
+
+# GitHub shows a commit as verified when its signing key is registered in the
+# account. Only an SSH key whose public part can be read is registered here.
+register=''
+
+if [ -n "$public" ]; then
+  registered=$(gh api user/ssh_signing_keys --paginate --jq '.[].key' 2>/dev/null) \
+    || fail 'The GitHub CLI cannot read your signing keys. Run: gh auth refresh --hostname github.com --scopes admin:ssh_signing_key'
+
+  if ! printf '%s\n' "$registered" | grep -qxF -- "$public"; then
+    register=yes
+  fi
+fi
+
+hooks=$(config --local core.hooksPath || true)
+
+# --- Changes -----------------------------------------------------------------
+
+case $sign in
+  configure)
+    config --local gpg.format ssh
+    config --local user.signingkey "$key"
+    config --local commit.gpgsign true
+    echo "Git signs the commits of this clone with $key."
+    ;;
+  enable)
+    config --local commit.gpgsign true
+    echo 'Git signs the commits of this clone with the signing key that it already has.'
+    ;;
+  keep)
+    echo 'Git already signs your commits.'
+    ;;
+esac
+
+# Where gitleaks is, for the hook: a graphical client of Git does not have the
+# PATH of this terminal.
+config --local hooks.gitleaks "$(command -v gitleaks)"
+
+if [ -n "$hooks" ] && [ "$hooks" != .githooks ]; then
+  # Hooks that another tool manages, like husky, are of the contributor.
+  warn "This clone runs the hooks of \"$hooks\" (core.hooksPath), and they are kept. To reject a commit with a secret on this computer, call .githooks/pre-commit from the pre-commit hook of that folder."
+else
+  # Git runs the hooks of one folder only. The pre-commit hook of the
+  # repository runs the other pre-commit hooks of the contributor itself.
+  for folder in "$(config --type=path core.hooksPath || true)" "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)/hooks"; do
+    [ -n "$folder" ] && [ "$folder" != .githooks ] || continue
+
+    for hook in "$folder"/*; do
+      [ -f "$hook" ] && [ -x "$hook" ] || continue
+
+      case $(basename "$hook") in
+        pre-commit | *.sample) ;;
+        *) warn "The hook $hook does not run in this clone: Git runs here only the hooks of .githooks." ;;
+      esac
+    done
+  done
+
+  config --local core.hooksPath .githooks
+  echo 'The hooks of the repository are enabled in this clone.'
+fi
+
+# The last change, and the only one outside this clone: GitHub can reject it.
+# The clone already signs and already runs the hooks, so a rejection leaves
+# nothing half done, and this script can run again.
+if [ -n "$register" ]; then
+  # The file of the public key, or the key itself through the standard input.
+  problem=$(printf '%s\n' "$public" | gh ssh-key add "${key:--}" --type signing --title "$(hostname -s)" 2>&1 >/dev/null) \
+    || fail "The signing key is not registered on GitHub: $problem
+This clone signs its commits and runs the hooks of the repository, but GitHub does not show the commits as verified, and does not merge them into the main branch, until the key ${key:-of your configuration of Git} is a signing key of your account.
+If the GitHub CLI lacks the scope, run: gh auth refresh --hostname github.com --scopes admin:ssh_signing_key, and then this script again.
+If GitHub does not accept this key, sign with another one: $another."
+  echo 'Signing key registered on GitHub.'
+elif [ -n "$public" ]; then
+  echo 'The signing key is registered on GitHub.'
+elif [ -n "$unreadable" ]; then
+  warn "This script cannot read the public part of the signing key $current, so it cannot tell whether GitHub has it. GitHub shows your commits as verified only when that key is a signing key of your account: https://github.com/settings/keys. To let this script register it, write its public part beside it: ssh-keygen -y -f \"$current\" > \"$current.pub\""
+fi
+
+echo 'This clone is ready to contribute.'

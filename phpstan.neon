@@ -1,0 +1,21 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/nesbot/carbon/extension.neon
+
+parameters:
+    level: max
+
+    paths:
+        - app
+        - bootstrap
+        - database
+        - routes
+
+    excludePaths:
+        - bootstrap/cache
+
+    bootstrapFiles:
+        - phpstan-bootstrap.php
+
+    dynamicConstantNames:
+        - API_DOCUMENTATION_TITLE
