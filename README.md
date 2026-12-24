@@ -7,6 +7,17 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Local database
+
+The local environment uses PostgreSQL. Create a user and the database, and grant the user `CREATEDB`: tenancy will later create one database per tenant.
+
+```sh
+psql -U postgres -c "CREATE ROLE condominios WITH LOGIN PASSWORD 'secret' CREATEDB;"
+psql -U postgres -c "CREATE DATABASE condominios OWNER condominios;"
+```
+
+For an existing user, grant it with `ALTER ROLE condominios CREATEDB;`. Then copy `.env.example` to `.env`, set `DB_USERNAME` and `DB_PASSWORD`, and run `php artisan migrate`. The tests keep using the settings in `phpunit.xml`.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
