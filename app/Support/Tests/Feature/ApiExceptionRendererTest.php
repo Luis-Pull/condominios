@@ -87,6 +87,14 @@ it('uses the envelope for a request that does not ask for JSON', function () {
         ->assertExactJson(errorEnvelope('The name field is required.', ['name' => ['The name field is required.']]));
 });
 
+it('answers 401 in the envelope to a guest that does not ask for JSON', function () {
+    Route::get('api/testing', fn () => 'private')->middleware('auth');
+
+    get('/api/testing')
+        ->assertUnauthorized()
+        ->assertExactJson(errorEnvelope('Unauthenticated.'));
+});
+
 it('keeps the headers of the exception', function () {
     routeThatThrows(new TooManyRequestsHttpException(30, 'Too Many Attempts.'));
 
