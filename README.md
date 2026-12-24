@@ -13,21 +13,27 @@ psql -U postgres -c "CREATE ROLE condominios WITH LOGIN PASSWORD 'secret' CREATE
 psql -U postgres -c "CREATE DATABASE condominios OWNER condominios;"
 ```
 
-Para un usuario que ya existe, otórgalo con `ALTER ROLE condominios CREATEDB;`. Luego copia `.env.example` a `.env`, define `DB_USERNAME` y `DB_PASSWORD` y ejecuta `php artisan migrate`. Las pruebas siguen usando la configuración de `phpunit.xml`.
+Para un usuario que ya existe, otórgalo con `ALTER ROLE condominios CREATEDB;`. Las credenciales van en `DB_USERNAME` y `DB_PASSWORD` del `.env`, antes de correr las migraciones; el orden completo está en "Puesta en marcha". Las pruebas siguen usando la configuración de `phpunit.xml`.
 
 ## Puesta en marcha
 
-Requisitos: PHP 8.5, Composer y Node.js.
+Requisitos: PHP 8.5, Composer, Node.js y PostgreSQL.
 
 ```bash
 git clone git@github.com:Luis-Pull/condominios.git
 cd condominios
 bin/contributor-setup
+cp .env.example .env
+```
+
+Antes de seguir, crea el usuario y la base de datos como indica "Base de datos local" y define `DB_PASSWORD` en `.env`. Luego:
+
+```bash
 composer run setup
 composer run dev
 ```
 
-`composer run setup` instala las dependencias, copia `.env.example` a `.env`, genera la llave de la aplicación, corre las migraciones y compila los assets. `bin/contributor-setup` configura la firma de commits y los hooks; las reglas para proponer cambios están en `.github/CONTRIBUTING.md`.
+`composer run setup` necesita la base de datos creada y sus credenciales en `.env`: instala las dependencias, conserva el `.env` existente, genera la llave de la aplicación, corre las migraciones y compila los assets. `bin/contributor-setup` configura la firma de commits y los hooks; las reglas para proponer cambios están en `.github/CONTRIBUTING.md`.
 
 Antes de abrir un pull request, ejecuta lo que corre el check `Laravel`: los comandos están en la sección "El check de la tecnología" de `.github/CONTRIBUTING.md`.
 
@@ -55,7 +61,7 @@ Cada tabla de un módulo lleva el prefijo de ese módulo.
 | Prefijo | Módulo | Carpeta | Contenido |
 | --- | --- | --- | --- |
 | `ORG_` | Organización | `app/OrgUnits/` | Sites y departments |
-| `REG_` | Padrón | `app/Registry/` | Condominios, unidades, personas y roles |
+| `REG_` | Padrón | `app/Registry/` | Ficha del condominio (extiende el site), unidades, personas y roles |
 | `BIL_` | Liquidación | `app/Billing/` | Gastos, cuotas, fondos y cierre |
 | `COL_` | Cobranza | `app/Collections/` | Cobranza y conciliación |
 | `DOC_` | Documentos | `app/Documents/` | Documentos |
