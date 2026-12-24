@@ -1,15 +1,11 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Swagger\Swagger;
 
-use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
-class HealthController extends Controller
+final class HealthEndpoints
 {
-    /**
-     * Say that the application answers requests. It reads no dependency, like the database.
-     */
     #[OA\Get(
         path: '/api/health',
         summary: 'Whether the application answers requests',
@@ -27,8 +23,5 @@ class HealthController extends Controller
             ),
         ],
     )]
-    public function __invoke(): JsonResponse
-    {
-        return response()->json(['status' => 'ok']);
-    }
+    public function health(): void {}
 }
