@@ -4,6 +4,7 @@ namespace App\Tenancy;
 
 use App\Tenancy\Http\Middleware\EndTenancy;
 use App\Tenancy\Http\Middleware\IdentifyTenant;
+use App\Tenancy\Listeners\ProvisionTenant;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\ConfigurationUrlParser;
 use Illuminate\Support\Facades\Event;
@@ -14,9 +15,7 @@ use Stancl\Tenancy\Events\TenancyEnded;
 use Stancl\Tenancy\Events\TenancyInitialized;
 use Stancl\Tenancy\Events\TenantCreated;
 use Stancl\Tenancy\Events\TenantDeleted;
-use Stancl\Tenancy\Jobs\CreateDatabase;
 use Stancl\Tenancy\Jobs\DeleteDatabase;
-use Stancl\Tenancy\Jobs\MigrateDatabase;
 use Stancl\Tenancy\Listeners\BootstrapTenancy;
 use Stancl\Tenancy\Listeners\RevertToCentralContext;
 
@@ -45,9 +44,7 @@ class TenancyServiceProvider extends ServiceProvider
 
     private function listenToTenancyEvents(): void
     {
-        Event::listen(TenantCreated::class, JobPipeline::make([CreateDatabase::class, MigrateDatabase::class])
-            ->send(fn (TenantCreated $event) => $event->tenant)
-            ->toListener());
+        Event::listen(TenantCreated::class, ProvisionTenant::class);
 
         Event::listen(TenantDeleted::class, JobPipeline::make([DeleteDatabase::class])
             ->send(fn (TenantDeleted $event) => $event->tenant)

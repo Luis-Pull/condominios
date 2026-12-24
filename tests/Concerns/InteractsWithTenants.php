@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\File;
+use Throwable;
 
 /**
  * For a test that creates tenants: each one gets a real database, which is dropped after the test.
@@ -39,14 +40,23 @@ trait InteractsWithTenants
     private function dropTenantDatabases(): void
     {
         tenancy()->end();
+        $failure = null;
 
         try {
             foreach (Tenant::all() as $tenant) {
-                $tenant->delete();
+                try {
+                    $tenant->delete();
+                } catch (Throwable $exception) {
+                    $failure ??= $exception;
+                }
             }
         } finally {
             app()->useDatabasePath(base_path('database'));
             File::deleteDirectory($this->tenantDatabasesPath());
+        }
+
+        if ($failure !== null) {
+            throw $failure;
         }
     }
 

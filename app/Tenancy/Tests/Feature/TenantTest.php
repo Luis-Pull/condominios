@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Stancl\Tenancy\Exceptions\TenantDatabaseAlreadyExistsException;
 use Tests\Concerns\InteractsWithTenants;
 
 use function Pest\Laravel\get;
@@ -74,6 +75,72 @@ it('creates the database of a tenant with it and deletes it with it', function (
     $tenant->delete();
 
     expect(tenantDatabaseExists('acme'))->toBeFalse();
+});
+
+it('leaves no tenant when its database cannot be created', function () {
+    $prefix = config()->string('tenancy.database.prefix');
+    // SQLite has no folder for this name, and the quote breaks the statement of PostgreSQL.
+    config(['tenancy.database.prefix' => 'missing"/']);
+
+    expect(fn () => Tenant::factory()->create(['id' => 'acme']))->toThrow(Exception::class, 'missing"/acme')
+        ->and(Tenant::query()->count())->toBe(0)
+        ->and(tenant())->toBeNull();
+
+    config(['tenancy.database.prefix' => $prefix]);
+    Tenant::factory()->create(['id' => 'acme']);
+
+    expect(tenantDatabaseExists('acme'))->toBeTrue();
+});
+
+it('leaves no tenant when its database already exists, and keeps that database', function () {
+    $owner = new Tenant(['id' => 'acme']);
+    $manager = $owner->database()->manager();
+    $manager->createDatabase($owner);
+
+    try {
+        expect(fn () => Tenant::factory()->create(['id' => 'acme']))->toThrow(TenantDatabaseAlreadyExistsException::class)
+            ->and(Tenant::query()->count())->toBe(0)
+            ->and(tenantDatabaseExists('acme'))->toBeTrue();
+    } finally {
+        $manager->deleteDatabase($owner);
+    }
+});
+
+it('leaves no tenant and no database when a migration of the tenant fails', function () {
+    $migrations = storage_path('framework/testing/migrations-' . getmypid());
+    $paths = config()->array('tenancy.migration_parameters.--path');
+
+    File::ensureDirectoryExists($migrations);
+    File::put($migrations . '/2026_01_01_000000_create_broken_table.php', <<<'PHP'
+        <?php
+
+        return new class extends Illuminate\Database\Migrations\Migration
+        {
+            public function up(): void
+            {
+                Illuminate\Support\Facades\Schema::create('broken', fn ($table) => $table->id());
+
+                throw new RuntimeException('The migration is broken.');
+            }
+        };
+        PHP);
+    config(['tenancy.migration_parameters.--path' => [$migrations]]);
+
+    try {
+        expect(fn () => Tenant::factory()->create(['id' => 'acme']))->toThrow(RuntimeException::class, 'The migration is broken.');
+    } finally {
+        File::deleteDirectory($migrations);
+    }
+
+    expect(tenant())->toBeNull()
+        ->and(DB::getDefaultConnection())->toBe(config('tenancy.database.central_connection'))
+        ->and(Tenant::query()->count())->toBe(0)
+        ->and(tenantDatabaseExists('acme'))->toBeFalse();
+
+    config(['tenancy.migration_parameters.--path' => $paths]);
+    Tenant::factory()->create(['id' => 'acme']);
+
+    getJson('/api/tenants/acme')->assertOk();
 });
 
 it('rejects the id of a tenant that cannot name its path and its database', function (string $id) {
