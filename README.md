@@ -29,13 +29,7 @@ composer run dev
 
 `composer run setup` instala las dependencias, copia `.env.example` a `.env`, genera la llave de la aplicación, corre las migraciones y compila los assets. `bin/contributor-setup` configura la firma de commits y los hooks; las reglas para proponer cambios están en `.github/CONTRIBUTING.md`.
 
-Antes de abrir un pull request:
-
-```bash
-vendor/bin/pint
-vendor/bin/phpstan analyse
-php artisan test
-```
+Antes de abrir un pull request, ejecuta lo que corre el check `Laravel`: los comandos están en la sección "El check de la tecnología" de `.github/CONTRIBUTING.md`.
 
 ## Conceptos
 
