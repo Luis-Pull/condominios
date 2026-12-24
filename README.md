@@ -13,7 +13,16 @@ psql -U postgres -c "CREATE ROLE condominios WITH LOGIN PASSWORD 'secret' CREATE
 psql -U postgres -c "CREATE DATABASE condominios OWNER condominios;"
 ```
 
-Para un usuario que ya existe, otórgalo con `ALTER ROLE condominios CREATEDB;`. Las credenciales van en `DB_USERNAME` y `DB_PASSWORD` del `.env`, antes de correr las migraciones; el orden completo está en "Puesta en marcha". Las pruebas siguen usando la configuración de `phpunit.xml`.
+Para un usuario que ya existe, otórgalo con `ALTER ROLE condominios CREATEDB;`. Las credenciales van en `DB_USERNAME` y `DB_PASSWORD` del `.env`, antes de correr las migraciones; el orden completo está en "Puesta en marcha". Las pruebas siguen usando la configuración de `phpunit.xml`, que es SQLite en memoria.
+
+Para correr las pruebas con PostgreSQL, crea una vez una base de datos solo para ellas, porque borran sus tablas, y nómbrala en el comando:
+
+```sh
+psql -U postgres -c "CREATE DATABASE condominios_test OWNER condominios;"
+DB_CONNECTION=pgsql DB_DATABASE=condominios_test php artisan test
+```
+
+Sin `DB_DATABASE`, la ejecución hereda `:memory:` de `phpunit.xml` y crea en PostgreSQL una base de datos con ese nombre.
 
 ## Puesta en marcha
 
