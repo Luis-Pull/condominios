@@ -14,12 +14,20 @@ final class HealthEndpoints
             new OA\Response(
                 response: 200,
                 description: 'The application answers requests',
-                content: new OA\JsonContent(
-                    required: ['status'],
-                    properties: [
-                        new OA\Property(property: 'status', type: 'string', example: 'ok'),
-                    ],
-                ),
+                content: new OA\JsonContent(allOf: [
+                    new OA\Schema(ref: '#/components/schemas/ApiResponse'),
+                    new OA\Schema(properties: [
+                        new OA\Property(property: 'message', type: 'string', example: 'OK'),
+                        new OA\Property(
+                            property: 'data',
+                            required: ['status'],
+                            properties: [
+                                new OA\Property(property: 'status', type: 'string', example: 'ok'),
+                            ],
+                            type: 'object',
+                        ),
+                    ]),
+                ]),
             ),
         ],
     )]
