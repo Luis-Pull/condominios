@@ -1,69 +1,78 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Condominios
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Backend de la plataforma de administración de condominios: padrón de unidades y residentes, liquidación de gastos comunes, cobranza, avisos, reclamos, mantenimiento y los demás módulos del diseño de base de datos.
 
-## Local database
+Parte de la plantilla Back__Core: Laravel 13 con Pest, Pint, Larastan, L5-Swagger, Laravel Boost y Laravel Pennant.
 
-The local environment uses PostgreSQL. Create a user and the database, and grant the user `CREATEDB`: tenancy will later create one database per tenant.
+## Base de datos local
+
+El entorno local usa PostgreSQL. Crea un usuario y la base de datos, y dale al usuario `CREATEDB`: más adelante el tenancy creará una base de datos por tenant.
 
 ```sh
 psql -U postgres -c "CREATE ROLE condominios WITH LOGIN PASSWORD 'secret' CREATEDB;"
 psql -U postgres -c "CREATE DATABASE condominios OWNER condominios;"
 ```
 
-For an existing user, grant it with `ALTER ROLE condominios CREATEDB;`. Then copy `.env.example` to `.env`, set `DB_USERNAME` and `DB_PASSWORD`, and run `php artisan migrate`. The tests keep using the settings in `phpunit.xml`.
+Para un usuario que ya existe, otórgalo con `ALTER ROLE condominios CREATEDB;`. Las credenciales van en `DB_USERNAME` y `DB_PASSWORD` del `.env`, antes de correr las migraciones; el orden completo está en "Puesta en marcha". Las pruebas siguen usando la configuración de `phpunit.xml`.
 
-## About Laravel
+## Puesta en marcha
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Requisitos: PHP 8.5, Composer, Node.js y PostgreSQL.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone git@github.com:Luis-Pull/condominios.git
+cd condominios
+bin/contributor-setup
+cp .env.example .env
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Antes de seguir, crea el usuario y la base de datos como indica "Base de datos local" y define `DB_PASSWORD` en `.env`. Luego:
 
-## Contributing
+```bash
+composer run setup
+composer run dev
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+`composer run setup` necesita la base de datos creada y sus credenciales en `.env`: instala las dependencias, conserva el `.env` existente, genera la llave de la aplicación, corre las migraciones y compila los assets. `bin/contributor-setup` configura la firma de commits y los hooks; las reglas para proponer cambios están en `.github/CONTRIBUTING.md`.
 
-## Code of Conduct
+Antes de abrir un pull request, ejecuta lo que corre el check `Laravel`: los comandos están en la sección "El check de la tecnología" de `.github/CONTRIBUTING.md`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Conceptos
 
-## Security Vulnerabilities
+- **Tenant**: la administradora que gestiona uno o más condominios.
+- **Site**: el condominio.
+- **Department**: un área interna del site, como finanzas, contabilidad o mantenimiento.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Los edificios, departamentos (viviendas) y áreas comunes forman una estructura aparte que todavía se está diseñando.
 
-## License
+## Módulos
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/Billing/`) y tiene su propio service provider, que registra sus rutas, migraciones y demás recursos. Un módulo no se reparte entre las carpetas globales de `app/`.
+
+## Prefijos de tabla
+
+Cada tabla de un módulo lleva el prefijo de ese módulo.
+
+- El prefijo son **tres letras mayúsculas** más `_`, seguido del nombre de la tabla en plural y en inglés: `REG_units`, `BIL_periods`.
+- **Todo índice y toda llave foránea lleva un nombre explícito**; no se deja que Laravel lo genere.
+- **Todo SQL crudo pone los nombres entre comillas** (`"REG_units"`): PostgreSQL convierte a minúsculas los identificadores sin comillas.
+- Un módulo nuevo registra su prefijo en esta tabla antes de crear su primera migración.
+
+| Prefijo | Módulo | Carpeta | Contenido |
+| --- | --- | --- | --- |
+| `ORG_` | Organización | `app/OrgUnits/` | Sites y departments |
+| `REG_` | Padrón | `app/Registry/` | Ficha del condominio (extiende el site), unidades, personas y roles |
+| `BIL_` | Liquidación | `app/Billing/` | Gastos, cuotas, fondos y cierre |
+| `COL_` | Cobranza | `app/Collections/` | Cobranza y conciliación |
+| `DOC_` | Documentos | `app/Documents/` | Documentos |
+| `NTC_` | Avisos | `app/Notices/` | Avisos |
+| `TKT_` | Reclamos | `app/Tickets/` | Reclamos e incidentes |
+| `MNT_` | Mantenimiento | `app/Maintenance/` | Mantenimiento, garantías y contratos |
+| `PRJ_` | Obras | `app/Projects/` | Obras |
+| `PUR_` | Compras | `app/Purchasing/` | Cotizaciones y aprobaciones |
+| `ACS_` | Accesos | `app/Access/` | Accesos y paquetería |
+| `RSV_` | Reservas | `app/Reservations/` | Reservas |
+| `ASM_` | Asambleas | `app/Assemblies/` | Asambleas y votaciones |
+| `RGL_` | Reglamento | `app/Regulations/` | Reglamento, remodelaciones y convivencia |
+| `MTR_` | Medidores | `app/Metering/` | Medidores y consumos |
+| `AST_` | Asistente | `app/Assistant/` | Asistente |
