@@ -1,0 +1,39 @@
+version: 2
+
+updates:
+  # The actions that the workflows use. One pull request a week brings every update.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      # Dependabot adds the colon: "chore(deps): bump ...".
+      prefix: chore(deps)
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  # The PHP packages of composer.json. One pull request a week brings the minor and the patch
+  # updates. A major update comes alone: it can break the application.
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      composer:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # The packages of package.json, in the same way.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
