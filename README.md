@@ -47,7 +47,10 @@ Los edificios, departamentos (viviendas) y áreas comunes forman una estructura 
 
 ## Módulos
 
-Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/Billing/`) y tiene su propio service provider, que registra sus rutas, migraciones y demás recursos. Un módulo no se reparte entre las carpetas globales de `app/`.
+Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/Billing/`) y tiene su propio service provider, que registra sus rutas, migraciones y demás recursos y se agrega en `bootstrap/providers.php`. Un módulo no se reparte entre las carpetas globales de `app/`. `app/Swagger/` es el primero y sirve de ejemplo.
+
+- **Pruebas**: van en `app/<Módulo>/Tests/`; las que usan la aplicación, en `Tests/Feature/`.
+- **Contrato OpenAPI**: va en clases `app/<Módulo>/Swagger/*Endpoints.php`, separado de los controladores. Una prueba falla si una ruta `api/*` no está documentada.
 
 ## Prefijos de tabla
 
