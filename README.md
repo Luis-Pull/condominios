@@ -6,14 +6,23 @@ Parte de la plantilla Back__Core: Laravel 13 con Pest, Pint, Larastan, L5-Swagge
 
 ## Base de datos local
 
-El entorno local usa PostgreSQL. Crea un usuario y la base de datos, y dale al usuario `CREATEDB`: más adelante el tenancy creará una base de datos por tenant.
+El entorno local usa PostgreSQL. Crea un usuario y la base de datos, y dale al usuario `CREATEDB`: cada tenant tiene su propia base de datos, que la aplicación crea junto con él.
 
 ```sh
 psql -U postgres -c "CREATE ROLE condominios WITH LOGIN PASSWORD 'secret' CREATEDB;"
 psql -U postgres -c "CREATE DATABASE condominios OWNER condominios;"
 ```
 
-Para un usuario que ya existe, otórgalo con `ALTER ROLE condominios CREATEDB;`. Las credenciales van en `DB_USERNAME` y `DB_PASSWORD` del `.env`, antes de correr las migraciones; el orden completo está en "Puesta en marcha". Las pruebas siguen usando la configuración de `phpunit.xml`.
+Para un usuario que ya existe, otórgalo con `ALTER ROLE condominios CREATEDB;`. Las credenciales van en `DB_USERNAME` y `DB_PASSWORD` del `.env`, antes de correr las migraciones; el orden completo está en "Puesta en marcha". Las pruebas siguen usando la configuración de `phpunit.xml`, que es SQLite en memoria.
+
+Para correr las pruebas con PostgreSQL, crea una vez una base de datos solo para ellas, porque borran sus tablas, y nómbrala en el comando:
+
+```sh
+psql -U postgres -c "CREATE DATABASE condominios_test OWNER condominios;"
+DB_CONNECTION=pgsql DB_DATABASE=condominios_test php artisan test
+```
+
+Sin `DB_DATABASE`, la ejecución hereda `:memory:` de `phpunit.xml` y crea en PostgreSQL una base de datos con ese nombre.
 
 ## Puesta en marcha
 
@@ -45,6 +54,16 @@ Antes de abrir un pull request, ejecuta lo que corre el check `Laravel`: los com
 
 Los edificios, departamentos (viviendas) y áreas comunes forman una estructura aparte que todavía se está diseñando.
 
+## Tenancy
+
+Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se identifica por la ruta: `/api/tenants/{tenant}`. La base central guarda la tabla `tenants`, las sesiones, la caché, las colas y las features de Pennant. Lo implementa `app/Tenancy/` con `stancl/tenancy`.
+
+- **Id del tenant**: minúsculas, dígitos y guiones, sin empezar con guion. El nombre de su base de datos no puede pasar de 63 caracteres, el límite de PostgreSQL, así que quedan 44 para el id.
+- **Rutas de un tenant**: van bajo `api/tenants/{tenant}` con el middleware `IdentifyTenant`.
+- **Migraciones de un tenant**: van en `app/<Módulo>/Database/Migrations/Tenant/` y corren al crear el tenant; `php artisan tenants:migrate` las corre en los que ya existen. Las de la base central van en `app/<Módulo>/Database/Migrations/`.
+- **Caché**: es compartida. Una clave con datos de un tenant debe incluir su id.
+- **Pruebas**: una prueba que crea tenants usa `Tests\Concerns\InteractsWithTenants` en lugar de `RefreshDatabase`, porque PostgreSQL no crea una base de datos dentro de una transacción.
+
 ## Módulos
 
 Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/Billing/`) y tiene su propio service provider, que registra sus rutas, migraciones y demás recursos y se agrega en `bootstrap/providers.php`. Un módulo no se reparte entre las carpetas globales de `app/`. `app/Swagger/` es el primero y sirve de ejemplo.
@@ -54,7 +73,7 @@ Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/B
 
 ## Prefijos de tabla
 
-Cada tabla de un módulo lleva el prefijo de ese módulo.
+Cada tabla de un módulo lleva el prefijo de ese módulo. La excepción es `tenants`, la tabla de `stancl/tenancy` en la base central.
 
 - El prefijo son **tres letras mayúsculas** más `_`, seguido del nombre de la tabla en plural y en inglés: `REG_units`, `BIL_periods`.
 - **Todo índice y toda llave foránea lleva un nombre explícito**; no se deja que Laravel lo genere.
