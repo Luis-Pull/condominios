@@ -92,12 +92,4 @@ return [
         '--realpath' => true,
     ],
 
-    /*
-    | The parameters of the command tenants:seed.
-    */
-
-    'seeder_parameters' => [
-        '--class' => 'DatabaseSeeder',
-    ],
-
 ];
