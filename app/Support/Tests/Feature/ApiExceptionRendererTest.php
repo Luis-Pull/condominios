@@ -95,6 +95,12 @@ it('answers 401 in the envelope to a guest that does not ask for JSON', function
         ->assertExactJson(errorEnvelope('Unauthenticated.'));
 });
 
+it('puts the error of a path that is not valid UTF-8 in the envelope', function () {
+    get('/api/%ff')
+        ->assertBadRequest()
+        ->assertExactJson(errorEnvelope('Malformed URL.'));
+});
+
 it('keeps the headers of the exception', function () {
     routeThatThrows(new TooManyRequestsHttpException(30, 'Too Many Attempts.'));
 

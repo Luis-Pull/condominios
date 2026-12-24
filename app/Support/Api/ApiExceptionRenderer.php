@@ -28,7 +28,8 @@ final class ApiExceptionRenderer
      */
     public function render(Throwable $exception, Request $request): ?JsonResponse
     {
-        if (! $request->is('api/*')) {
+        // Not is('api/*'): it never matches a path that is not valid UTF-8, and those also end here.
+        if (! str_starts_with($request->decodedPath(), 'api/')) {
             return null;
         }
 
