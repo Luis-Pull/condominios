@@ -34,16 +34,16 @@ final readonly class FeatureScope implements FeatureScopeSerializeable
     }
 
     /**
-     * The value of the feature in the level above, or the default one in a tenant.
+     * The value of the feature in the level above, or `false` in a tenant.
      *
      * For the definition of a feature. Pennant runs it, and stores what it returns, only for a level
      * without a value: a later change of the parent does not reach the levels that have one.
      */
-    public function inherited(string $feature, mixed $default = false): mixed
+    public function inherited(string $feature): mixed
     {
         $parent = $this->parent();
 
-        return $parent === null ? $default : Feature::for($parent)->value($feature);
+        return $parent === null ? false : Feature::for($parent)->value($feature);
     }
 
     public function featureScopeSerialize(): string

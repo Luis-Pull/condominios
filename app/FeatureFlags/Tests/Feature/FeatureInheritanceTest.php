@@ -45,13 +45,6 @@ it('stores the value of every level that it resolves', function () {
         ]);
 });
 
-it('gives a tenant the default value of the feature', function () {
-    Feature::define('visits', fn (FeatureScope $scope): mixed => $scope->inherited('visits', true));
-
-    expect(Feature::for(new FeatureScope('acme', 1))->active('visits'))->toBeTrue()
-        ->and(Feature::for(new FeatureScope('acme'))->active('visits'))->toBeTrue();
-});
-
 it('resolves a level together with its parents', function () {
     $department = new FeatureScope('acme', 1, 7);
     $site = new FeatureScope('acme', 1);

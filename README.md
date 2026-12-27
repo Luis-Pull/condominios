@@ -70,7 +70,7 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 
 Laravel Pennant resuelve cada feature para un tenant, un site o un department. Lo implementa `app/FeatureFlags/`, y los valores se guardan en la base central.
 
-- **Definir una feature**: en el `boot` del service provider de su módulo. `inherited` toma el valor del nivel superior; en el tenant, que no tiene, toma el valor por defecto (`false` si no se indica otro). Una feature que no lo usa no hereda.
+- **Definir una feature**: en el `boot` del service provider de su módulo. `inherited` toma el valor del nivel superior; en el tenant, que no tiene, es `false`. Una feature que no lo usa no hereda.
 
   ```php
   Feature::define('reservations', fn (FeatureScope $scope): mixed => $scope->inherited('reservations'));
