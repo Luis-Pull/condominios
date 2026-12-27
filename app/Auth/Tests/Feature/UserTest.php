@@ -62,3 +62,21 @@ it('keeps the token that resets a password in the database of the tenant', funct
             ->and(DB::table('password_reset_tokens')->pluck('tenant_id')->all())->toBe(['acme']);
     });
 });
+
+it('keeps each token in the database of its tenant when one process serves several tenants', function () {
+    $acme = Tenant::factory()->create(['id' => 'acme']);
+    $globex = Tenant::factory()->create(['id' => 'globex']);
+    $createToken = fn (string $email): string => Password::createToken(User::factory()->create(['email' => $email]));
+    $emailsWithToken = fn (): array => DB::table('password_reset_tokens')->orderBy('email')->pluck('email')->all();
+
+    $acme->run(fn (): string => $createToken('first@example.com'));
+    $globex->run(fn (): string => $createToken('ana@example.com'));
+    $token = $acme->run(fn (): string => $createToken('ana@example.com'));
+
+    $acceptsToken = fn (): bool => Password::tokenExists(User::query()->where('email', 'ana@example.com')->sole(), $token);
+
+    expect($acme->run($emailsWithToken))->toBe(['ana@example.com', 'first@example.com'])
+        ->and($globex->run($emailsWithToken))->toBe(['ana@example.com'])
+        ->and($acme->run($acceptsToken))->toBeTrue()
+        ->and($globex->run($acceptsToken))->toBeFalse();
+});
