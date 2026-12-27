@@ -59,6 +59,7 @@ Los edificios, departamentos (viviendas) y áreas comunes forman una estructura 
 Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se identifica por la ruta: `/api/tenants/{tenant}`. La base central guarda la tabla `tenants`, las sesiones, la caché, las colas y las features de Pennant. Lo implementa `app/Tenancy/` con `stancl/tenancy`.
 
 - **Crear un tenant**: `php artisan tenants:create acme "Acme"` crea el tenant con su base de datos y corre sus migraciones. Si falla, no crea nada y termina con un código distinto de cero.
+- **Tenant de demostración**: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'` crea el tenant `demo` con dos sites y sus departments. Volver a correrlo crea lo que falte y no cambia lo que ya existe. En producción se niega y no crea nada. Si ya tenías un tenant `demo`, corre antes `php artisan tenants:migrate`.
 - **Id del tenant**: minúsculas, dígitos y guiones, sin empezar con guion; no puede ser `0`. El nombre de su base de datos no puede pasar de 63 caracteres, el límite de PostgreSQL, así que quedan 44 para el id.
 - **Rutas de un tenant**: van bajo `api/tenants/{tenant}` con el middleware `IdentifyTenant`.
 - **Migraciones de un tenant**: van en `app/<Módulo>/Database/Migrations/Tenant/` y corren al crear el tenant; `php artisan tenants:migrate` las corre en los que ya existen. Las de la base central van en `app/<Módulo>/Database/Migrations/`.
