@@ -76,7 +76,7 @@ Laravel Pennant resuelve cada feature para un tenant, un site o un department. L
   Feature::define('reservations', fn (FeatureScope $scope): mixed => $scope->inherited('reservations'));
   ```
 
-- **Consultarla**: `Feature::active('reservations')` usa el nivel más específico que nombra la ruta de la petición: el department, el site o el tenant. El controlador debe recibir `Site $site` y `Department $department` como modelos. Sin ruta, como en un job, usa el tenant actual.
+- **Consultarla**: `Feature::active('reservations')` usa el nivel más específico que nombra la ruta de la petición: el department, el site o el tenant. El controlador debe recibir `Site $site` y `Department $department` como modelos. Sin ruta, como en un job, usa el tenant actual. Fuera de un tenant no hay nivel: una feature definida con `FeatureScope $scope` es `false`.
 - **Consultar otro nivel**: `Feature::for(new FeatureScope('acme', site: 12, department: 7))`. Se guarda como `tenant:acme|site:12|department:7`. No uses un modelo como scope: dos tenants pueden tener un site con el mismo id.
 - **La herencia ocurre una sola vez**: cada nivel guarda el valor la primera vez que se consulta, y un cambio posterior en el nivel superior no lo actualiza.
 
