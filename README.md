@@ -81,6 +81,7 @@ Laravel Pennant resuelve cada feature para un tenant, un site o un department. L
 - **Consultar otro nivel**: `Feature::for(new FeatureScope('acme', site: 12, department: 7))`. Se guarda como `tenant:acme|site:12|department:7`. No uses un modelo como scope: dos tenants pueden tener un site con el mismo id.
 - **Activarla o desactivarla**: `php artisan features:activate reservations acme` la fija para el tenant; con `--site=12`, para ese site, y con `--site=12 --department=7`, para ese department. `features:deactivate` recibe lo mismo. Los dos reinician los niveles inferiores, incluso los que tenían un valor propio: cada uno vuelve a tomar su valor la próxima vez que se consulta. Fallan sin cambiar nada si la feature no está definida o el nivel no existe.
 - **Fijarla desde el código**: `app(FeatureWriter::class)->set('reservations', new FeatureScope('acme', site: 12), true)`. No uses `Feature::activate` ni `Feature::deactivate` para un nivel: cada nivel guarda el valor la primera vez que se consulta, y con ellos los inferiores conservan el que ya tenían.
+- **Si un nivel inferior queda con el valor anterior**: una petición o un job que ya estaba corriendo cuando se fijó la feature, con el comando o desde el código, puede guardar en un nivel inferior el valor heredado anterior. Se corrige al fijarla otra vez, cuando ese proceso haya terminado.
 
 ## Módulos
 
