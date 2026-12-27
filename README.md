@@ -52,7 +52,7 @@ Antes de abrir un pull request, ejecuta lo que corre el check `Laravel`: los com
 - **Site**: el condominio.
 - **Department**: un área interna del site, como finanzas, contabilidad o mantenimiento.
 
-Los edificios, departamentos (viviendas) y áreas comunes forman una estructura aparte que todavía se está diseñando.
+Los edificios, unidades (departamentos, cocheras, bauleras) y áreas comunes forman una estructura aparte, en `app/Registry/`. Un área común pertenece a un edificio o a todo el condominio; un department nunca es un lugar.
 
 ## Tenancy
 
@@ -96,7 +96,7 @@ Cada tabla de un módulo lleva el prefijo de ese módulo. La excepción es `tena
 | Prefijo | Módulo | Carpeta | Contenido |
 | --- | --- | --- | --- |
 | `ORG_` | Organización | `app/OrgUnits/` | Sites y departments |
-| `REG_` | Padrón | `app/Registry/` | Ficha del condominio (extiende el site), unidades, personas y roles |
+| `REG_` | Padrón | `app/Registry/` | Ficha del condominio (extiende el site), edificios, unidades, áreas comunes, personas y roles |
 | `BIL_` | Liquidación | `app/Billing/` | Gastos, cuotas, fondos y cierre |
 | `COL_` | Cobranza | `app/Collections/` | Cobranza y conciliación |
 | `DOC_` | Documentos | `app/Documents/` | Documentos |
