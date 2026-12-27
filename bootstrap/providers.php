@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\AuthServiceProvider;
 use App\Billing\BillingServiceProvider;
 use App\Collections\CollectionsServiceProvider;
 use App\Documents\DocumentsServiceProvider;
@@ -12,6 +13,7 @@ use App\Tenancy\TenancyServiceProvider;
 
 return [
     AppServiceProvider::class,
+    AuthServiceProvider::class,
     BillingServiceProvider::class,
     CollectionsServiceProvider::class,
     DocumentsServiceProvider::class,
