@@ -96,7 +96,7 @@ Cada tabla de un módulo lleva el prefijo de ese módulo. La excepción es `tena
 | Prefijo | Módulo | Carpeta | Contenido |
 | --- | --- | --- | --- |
 | `ORG_` | Organización | `app/OrgUnits/` | Sites y departments |
-| `REG_` | Padrón | `app/Registry/` | Ficha del condominio (extiende el site), edificios, unidades, áreas comunes, personas y roles |
+| `REG_` | Padrón | `app/Registry/` | Ficha del condominio (extiende el site), edificios, unidades, áreas comunes, personas, roles e importaciones |
 | `BIL_` | Liquidación | `app/Billing/` | Gastos, cuotas, fondos y cierre |
 | `COL_` | Cobranza | `app/Collections/` | Cobranza y conciliación |
 | `DOC_` | Documentos | `app/Documents/` | Documentos |
