@@ -4,10 +4,15 @@ namespace App\FeatureFlags;
 
 use App\FeatureFlags\Console\Commands\ActivateFeature;
 use App\FeatureFlags\Console\Commands\DeactivateFeature;
+use App\FeatureFlags\Listeners\ForgetFeatures;
+use App\OrgUnits\Models\Department;
+use App\OrgUnits\Models\Site;
 use App\Tenancy\Http\Middleware\IdentifyTenant;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Pennant\Feature;
+use Stancl\Tenancy\Events\TenantDeleted;
 
 class FeatureFlagsServiceProvider extends ServiceProvider
 {
@@ -15,6 +20,10 @@ class FeatureFlagsServiceProvider extends ServiceProvider
     {
         Feature::resolveScopeUsing(new DefaultFeatureScope);
         $this->discoverFeatures();
+
+        Event::listen(TenantDeleted::class, ForgetFeatures::class);
+        Site::deleted(ForgetFeatures::class);
+        Department::deleted(ForgetFeatures::class);
 
         $this->commands([ActivateFeature::class, DeactivateFeature::class]);
 
