@@ -6,7 +6,7 @@ Parte de la plantilla Back__Core: Laravel 13 con Pest, Pint, Larastan, L5-Swagge
 
 ## Base de datos local
 
-El entorno local usa PostgreSQL. Crea un usuario y la base de datos, y dale al usuario `CREATEDB`: cada tenant tiene su propia base de datos, que la aplicación crea junto con él.
+El entorno local usa PostgreSQL 15 o posterior. Crea un usuario y la base de datos, y dale al usuario `CREATEDB`: cada tenant tiene su propia base de datos, que la aplicación crea junto con él.
 
 ```sh
 psql -U postgres -c "CREATE ROLE condominios WITH LOGIN PASSWORD 'secret' CREATEDB;"
@@ -26,7 +26,7 @@ Sin `DB_DATABASE`, la ejecución hereda `:memory:` de `phpunit.xml` y crea en Po
 
 ## Puesta en marcha
 
-Requisitos: PHP 8.5, Composer, Node.js y PostgreSQL.
+Requisitos: PHP 8.5, Composer, Node.js y PostgreSQL 15 o posterior.
 
 ```bash
 git clone git@github.com:Luis-Pull/condominios.git

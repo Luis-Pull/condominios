@@ -2,11 +2,13 @@
 
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
+use App\Registry\Models\SiteRole;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\InteractsWithTenants;
 
 use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\assertModelExists;
 use function Pest\Laravel\assertModelMissing;
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
@@ -148,6 +150,33 @@ it('deletes a department', function () {
     deleteJson(departmentsUrl($site) . '/' . $department->id)->assertNoContent();
 
     assertModelMissing($department);
+});
+
+it('returns 409 and keeps the department when a role of the site names it', function () {
+    $site = Site::factory()->create();
+    $department = Department::factory()->for($site)->create();
+    $role = SiteRole::factory()->for($department)->create();
+
+    deleteJson(departmentsUrl($site) . '/' . $department->id)->assertConflict()->assertExactJson([
+        'success' => false,
+        'message' => 'The department is in use and cannot be deleted.',
+        'data'    => null,
+        'errors'  => null,
+    ]);
+
+    assertModelExists($department);
+    assertModelExists($role);
+});
+
+it('returns 500 when the database fails to delete a department for another reason', function () {
+    $site = Site::factory()->create();
+    $department = Department::factory()->for($site)->create();
+    Department::deleting(function (): void {
+        Schema::drop('REG_site_roles');
+        Schema::drop('ORG_departments');
+    });
+
+    deleteJson(departmentsUrl($site) . '/' . $department->id)->assertInternalServerError();
 });
 
 it('returns 404 for a department of another site, and leaves it as it is', function () {
