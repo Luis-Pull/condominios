@@ -88,6 +88,7 @@ Laravel Pennant resuelve cada feature para un tenant, un site o un department. L
 Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/Billing/`) y tiene su propio service provider, que registra sus rutas, migraciones y demás recursos y se agrega en `bootstrap/providers.php`. Un módulo no se reparte entre las carpetas globales de `app/`. `app/Swagger/` es el primero y sirve de ejemplo.
 
 - **Pruebas**: van en `app/<Módulo>/Tests/`; las que usan la aplicación, en `Tests/Feature/`.
+- **Esquema**: un módulo con tablas de tenant guarda en `Tests/Fixtures/schema.php` cómo las define el diseño adoptado, y una prueba las compara en PostgreSQL con las que crean sus migraciones, mediante `Tests\Support\TenantSchema`. `app/Registry/` sirve de ejemplo. La excepción es `app/OrgUnits/`, que no tiene ese archivo ni esa prueba.
 - **Respuestas de la API**: toda respuesta con cuerpo usa el mismo sobre. Los controladores extienden `App\Http\Controllers\ApiController` y responden con sus métodos `success`, `created`, `paginated`, `noContent` y `error`.
 
   ```json

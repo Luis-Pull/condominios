@@ -1,5 +1,8 @@
 <?php
 
+use App\Billing\Models\Statement;
+use App\Collections\Models\Payment;
+use App\Documents\Models\Document;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Registry\Models\Condominium;
@@ -166,6 +169,19 @@ it('returns 409 and keeps the site when it has a condominium in the registry', f
     assertModelExists($condominium);
     expect(Site::query()->whereKey($condominium->site_id)->exists())->toBeTrue();
 });
+
+it('returns 409 and keeps the site when it has records of the finances or documents', function (Statement|Payment|Document $record) {
+    deleteJson(SITES . '/' . $record->site_id)
+        ->assertConflict()
+        ->assertJsonPath('message', 'The site is in use and cannot be deleted.');
+
+    assertModelExists($record);
+    expect(Site::query()->whereKey($record->site_id)->exists())->toBeTrue();
+})->with([
+    'billing'     => fn (): Statement => Statement::factory()->create(),
+    'collections' => fn (): Payment => Payment::factory()->create(),
+    'documents'   => fn (): Document => Document::factory()->create(),
+]);
 
 it('returns 409 when another request adds a department while the site is deleted', function () {
     $site = Site::factory()->create();

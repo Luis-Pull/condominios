@@ -212,7 +212,7 @@ final class SiteEndpoints
             ),
             new OA\Response(
                 response: 409,
-                description: 'The site is in use: it has departments or records of the registry',
+                description: 'The site is in use: it has departments or records of another module',
                 content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
             ),
         ],
