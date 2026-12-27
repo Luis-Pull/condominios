@@ -71,7 +71,10 @@ it('keeps each token in the database of its tenant when one process serves sever
 
     $acme->run(fn (): string => $createToken('first@example.com'));
     $globex->run(fn (): string => $createToken('ana@example.com'));
-    $token = $acme->run(fn (): string => $createToken('ana@example.com'));
+    $token = '';
+    $acme->run(function () use (&$token, $createToken): void {
+        $token = $createToken('ana@example.com');
+    });
 
     $acceptsToken = fn (): bool => Password::tokenExists(User::query()->where('email', 'ana@example.com')->sole(), $token);
 
