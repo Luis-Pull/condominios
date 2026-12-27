@@ -7,6 +7,9 @@
 # token that only reads and with no secret. Only an admin changes this file:
 # see the workflow "Protected files".
 #
+# It also runs on each push to the main branch, which is each merge: two pull
+# requests that pass on their own can fail together.
+#
 # The repository chooses its versions. PHP: the one of the file .php-version,
 # or of the platform of composer.json, and without them the latest stable
 # version. Node: the one of the file .nvmrc, and without it the latest version
@@ -23,11 +26,15 @@ name: Laravel
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions: {}
 
+# A new commit of a pull request cancels the run of the previous one. A push to
+# the main branch has a group of its own, its commit: nothing cancels its run.
 concurrency:
-  group: laravel-${{ github.event.pull_request.number }}
+  group: laravel-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
