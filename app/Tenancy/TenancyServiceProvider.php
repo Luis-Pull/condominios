@@ -2,6 +2,7 @@
 
 namespace App\Tenancy;
 
+use App\Tenancy\Console\Commands\CreateTenant;
 use App\Tenancy\Http\Middleware\EndTenancy;
 use App\Tenancy\Http\Middleware\IdentifyTenant;
 use App\Tenancy\Listeners\ProvisionTenant;
@@ -28,6 +29,8 @@ class TenancyServiceProvider extends ServiceProvider
 
         // The tables of a tenant are not here: tenants:migrate reads them from the paths of config/tenancy.php.
         $this->loadMigrationsFrom(__DIR__ . '/Database/Migrations');
+
+        $this->commands([CreateTenant::class]);
 
         $kernel = $this->app->make(Kernel::class);
         $kernel->prependMiddleware(EndTenancy::class);

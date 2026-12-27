@@ -16,7 +16,7 @@ final class TenantEndpoints
                 in: 'path',
                 required: true,
                 description: 'The id of the tenant',
-                schema: new OA\Schema(type: 'string', maxLength: 63, pattern: '^[a-z0-9][a-z0-9-]*$'),
+                schema: new OA\Schema(type: 'string', maxLength: 63, pattern: '^([a-z1-9]|[a-z0-9][a-z0-9-]+)$'),
                 example: 'acme',
             ),
         ],
