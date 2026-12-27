@@ -50,6 +50,17 @@ Los edificios, departamentos (viviendas) y áreas comunes forman una estructura 
 Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/Billing/`) y tiene su propio service provider, que registra sus rutas, migraciones y demás recursos y se agrega en `bootstrap/providers.php`. Un módulo no se reparte entre las carpetas globales de `app/`. `app/Swagger/` es el primero y sirve de ejemplo.
 
 - **Pruebas**: van en `app/<Módulo>/Tests/`; las que usan la aplicación, en `Tests/Feature/`.
+- **Respuestas de la API**: toda respuesta con cuerpo usa el mismo sobre. Los controladores extienden `App\Http\Controllers\ApiController` y responden con sus métodos `success`, `created`, `paginated`, `noContent` y `error`.
+
+  ```json
+  { "success": true, "message": "OK", "data": { "status": "ok" }, "errors": null }
+  ```
+
+  - En un error, `success` es `false`, `data` es `null` y `message` dice qué pasó. `errors` lleva los detalles, si los hay; en una validación (422), los mensajes de cada campo.
+  - Una lista paginada agrega `meta` con `current_page`, `last_page`, `per_page` y `total`.
+  - Una respuesta 204 no lleva cuerpo.
+  - Las excepciones en rutas `api/*` salen en el mismo sobre sin que el módulo haga nada: lanza la excepción (`abort(409, '...')`, una validación, un modelo que no existe) y no la captures para darle formato.
+  - En el contrato OpenAPI, usa los esquemas `ApiResponse`, `PaginatedResponse` y `ErrorResponse` de `App\Swagger\Swagger\Schemas`.
 - **Contrato OpenAPI**: va en clases `app/<Módulo>/Swagger/*Endpoints.php`, separado de los controladores. Una prueba falla si una ruta `api/*` no está documentada.
 
 ## Prefijos de tabla

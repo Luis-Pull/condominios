@@ -22,7 +22,9 @@ it('generates the documentation with the name of the application as its title', 
 it('documents the health endpoint', function () {
     getJson('/api/docs')
         ->assertOk()
-        ->assertJsonPath('paths./api/health.get.responses.200.description', 'The application answers requests');
+        ->assertJsonPath('paths./api/health.get.responses.200.description', 'The application answers requests')
+        ->assertJsonPath('paths./api/health.get.responses.200.content.application/json.schema.allOf.0.$ref', '#/components/schemas/ApiResponse')
+        ->assertJsonPath('components.schemas.ApiResponse.required', ['success', 'message', 'data', 'errors']);
 });
 
 it('documents every api route of every module', function () {
