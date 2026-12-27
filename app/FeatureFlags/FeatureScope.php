@@ -37,7 +37,8 @@ final readonly class FeatureScope implements FeatureScopeSerializeable
      * The value of the feature in the level above, or `false` in a tenant.
      *
      * For the definition of a feature. Pennant runs it, and stores what it returns, only for a level
-     * without a value: a later change of the parent does not reach the levels that have one.
+     * without a value: a later change of the parent reaches the levels that have one only through
+     * FeatureWriter.
      */
     public function inherited(string $feature): mixed
     {
