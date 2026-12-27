@@ -66,6 +66,20 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 - **Caché**: es compartida. Una clave con datos de un tenant debe incluir su id.
 - **Pruebas**: una prueba que crea tenants usa `Tests\Concerns\InteractsWithTenants` en lugar de `RefreshDatabase`, porque PostgreSQL no crea una base de datos dentro de una transacción.
 
+## Features
+
+Laravel Pennant resuelve cada feature para un tenant, un site o un department. Lo implementa `app/FeatureFlags/`, y los valores se guardan en la base central.
+
+- **Definir una feature**: en el `boot` del service provider de su módulo. `inherited` toma el valor del nivel superior; en el tenant, que no tiene, toma el valor por defecto (`false` si no se indica otro). Una feature que no lo usa no hereda.
+
+  ```php
+  Feature::define('reservations', fn (FeatureScope $scope): mixed => $scope->inherited('reservations'));
+  ```
+
+- **Consultarla**: `Feature::active('reservations')` usa el nivel más específico que nombra la ruta de la petición: el department, el site o el tenant. El controlador debe recibir `Site $site` y `Department $department` como modelos. Sin ruta, como en un job, usa el tenant actual.
+- **Consultar otro nivel**: `Feature::for(new FeatureScope('acme', site: 12, department: 7))`. Se guarda como `tenant:acme|site:12|department:7`. No uses un modelo como scope: dos tenants pueden tener un site con el mismo id.
+- **La herencia ocurre una sola vez**: cada nivel guarda el valor la primera vez que se consulta, y un cambio posterior en el nivel superior no lo actualiza.
+
 ## Módulos
 
 Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/Billing/`) y tiene su propio service provider, que registra sus rutas, migraciones y demás recursos y se agrega en `bootstrap/providers.php`. Un módulo no se reparte entre las carpetas globales de `app/`. `app/Swagger/` es el primero y sirve de ejemplo.
