@@ -3,8 +3,8 @@
 namespace App\Tenancy\Models;
 
 use App\Tenancy\Database\Factories\TenantFactory;
+use App\Tenancy\Exceptions\InvalidTenantIdException;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use InvalidArgumentException;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
 use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
@@ -48,13 +48,13 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     {
         static::creating(function (Tenant $tenant): void {
             if (! self::isValidId($tenant->id)) {
-                throw new InvalidArgumentException("The id of the tenant [{$tenant->id}] must have at most 63 lowercase letters, digits and hyphens, and not start with a hyphen.");
+                throw new InvalidTenantIdException("The id of the tenant [{$tenant->id}] must have at most 63 lowercase letters, digits and hyphens, and not start with a hyphen.");
             }
 
             $database = (string) $tenant->database()->getName();
 
             if (strlen($database) > self::DATABASE_NAME_MAX_LENGTH) {
-                throw new InvalidArgumentException("The id of the tenant [{$tenant->id}] is too long: the name of its database [{$database}] has more than 63 characters.");
+                throw new InvalidTenantIdException("The id of the tenant [{$tenant->id}] is too long: the name of its database [{$database}] has more than 63 characters.");
             }
         });
     }
