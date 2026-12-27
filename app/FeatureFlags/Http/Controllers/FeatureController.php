@@ -15,7 +15,7 @@ use Stancl\Tenancy\Tenancy;
 class FeatureController extends ApiController
 {
     /**
-     * List the features of a level, by name. Pennant leaves out the ones that do not take a FeatureScope.
+     * List the features of a level, by name. Pennant leaves out the ones that take another type of scope.
      */
     public function __invoke(ListFeaturesRequest $request, Tenancy $tenancy): JsonResponse
     {
