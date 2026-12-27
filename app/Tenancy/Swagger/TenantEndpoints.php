@@ -24,11 +24,9 @@ final class TenantEndpoints
             new OA\Response(
                 response: 200,
                 description: 'The tenant',
-                content: new OA\JsonContent(
-                    required: ['success', 'message', 'data', 'errors'],
-                    properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: true),
-                        new OA\Property(property: 'message', type: 'string', nullable: true, example: null),
+                content: new OA\JsonContent(allOf: [
+                    new OA\Schema(ref: '#/components/schemas/ApiResponse'),
+                    new OA\Schema(properties: [
                         new OA\Property(
                             property: 'data',
                             required: ['id', 'name'],
@@ -38,22 +36,13 @@ final class TenantEndpoints
                             ],
                             type: 'object',
                         ),
-                        new OA\Property(property: 'errors', type: 'object', nullable: true, example: null),
-                    ],
-                ),
+                    ]),
+                ]),
             ),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist',
-                content: new OA\JsonContent(
-                    required: ['success', 'message', 'data', 'errors'],
-                    properties: [
-                        new OA\Property(property: 'success', type: 'boolean', example: false),
-                        new OA\Property(property: 'message', type: 'string', example: 'Tenant not found.'),
-                        new OA\Property(property: 'data', type: 'object', nullable: true, example: null),
-                        new OA\Property(property: 'errors', type: 'object', nullable: true, example: null),
-                    ],
-                ),
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
             ),
         ],
     )]
