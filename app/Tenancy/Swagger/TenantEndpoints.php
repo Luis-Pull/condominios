@@ -4,6 +4,18 @@ namespace App\Tenancy\Swagger;
 
 use OpenApi\Attributes as OA;
 
+/**
+ * The parameter `Tenant` is shared by the routes of every module under `/api/tenants/{tenant}`.
+ */
+#[OA\Parameter(
+    parameter: 'Tenant',
+    name: 'tenant',
+    in: 'path',
+    required: true,
+    description: 'The id of the tenant',
+    schema: new OA\Schema(type: 'string', maxLength: 63, pattern: '^([a-z1-9]|[a-z0-9][a-z0-9-]+)$'),
+    example: 'acme',
+)]
 final class TenantEndpoints
 {
     #[OA\Get(
@@ -11,14 +23,7 @@ final class TenantEndpoints
         summary: 'The tenant of the path',
         tags: ['Tenants'],
         parameters: [
-            new OA\Parameter(
-                name: 'tenant',
-                in: 'path',
-                required: true,
-                description: 'The id of the tenant',
-                schema: new OA\Schema(type: 'string', maxLength: 63, pattern: '^([a-z1-9]|[a-z0-9][a-z0-9-]+)$'),
-                example: 'acme',
-            ),
+            new OA\Parameter(ref: '#/components/parameters/Tenant'),
         ],
         responses: [
             new OA\Response(
