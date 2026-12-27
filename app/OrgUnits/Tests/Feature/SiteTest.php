@@ -3,6 +3,7 @@
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Tenancy\Models\Tenant;
+use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\InteractsWithTenants;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -94,6 +95,21 @@ it('returns 422 when another site of the tenant has the slug', function () {
     expect(Site::query()->pluck('slug')->sort()->values()->all())->toBe(['olivos', 'pinos']);
 });
 
+it('returns 422 when another request takes the slug after the validation', function () {
+    $olivos = Site::factory()->create(['name' => 'Los Olivos', 'slug' => 'olivos']);
+    $takeSlug = function (string $slug): void {
+        Site::factory()->createQuietly(['slug' => $slug]);
+    };
+    Site::creating(fn () => $takeSlug('pinos'));
+    Site::updating(fn () => $takeSlug('cedros'));
+
+    $error = ['slug' => 'The slug has already been taken.'];
+    postJson(SITES, ['name' => 'Pinos'])->assertUnprocessable()->assertJsonValidationErrors($error);
+    putJson(SITES . '/' . $olivos->id, ['slug' => 'cedros'])->assertUnprocessable()->assertJsonValidationErrors($error);
+
+    expect(Site::query()->pluck('slug')->sort()->values()->all())->toBe(['cedros', 'olivos', 'pinos']);
+});
+
 it('shows a site', function () {
     $site = Site::factory()->create(['name' => 'Los Olivos', 'slug' => 'olivos']);
 
@@ -137,6 +153,29 @@ it('returns 409 and keeps the site when it has departments', function () {
 
     assertModelExists($department);
     expect(Site::query()->whereKey($department->site_id)->exists())->toBeTrue();
+});
+
+it('returns 409 when another request adds a department while the site is deleted', function () {
+    $site = Site::factory()->create();
+    Site::deleting(function (Site $site): void {
+        Department::factory()->for($site)->create();
+    });
+
+    deleteJson(SITES . '/' . $site->id)
+        ->assertConflict()
+        ->assertJsonPath('message', 'The site has departments and cannot be deleted.');
+
+    assertModelExists($site);
+});
+
+it('returns 500 when the database fails to delete a site for another reason', function () {
+    $site = Site::factory()->create();
+    Site::deleting(function (): void {
+        Schema::drop('ORG_departments');
+        Schema::drop('ORG_sites');
+    });
+
+    deleteJson(SITES . '/' . $site->id)->assertInternalServerError();
 });
 
 it('returns 404 for a site that does not exist', function (string $id) {

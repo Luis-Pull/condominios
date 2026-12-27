@@ -2,9 +2,12 @@
 
 namespace App\OrgUnits\Http\Requests;
 
+use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Unique;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Creates or updates a site or a department: both are a name and a slug. An update changes only the
@@ -28,6 +31,21 @@ abstract class OrgUnitRequest extends FormRequest
             'name' => [...$presence, 'string', 'max:255'],
             'slug' => [...$presence, 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $this->uniqueSlug()],
         ];
+    }
+
+    /**
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $write
+     * @return TResult
+     */
+    public function write(Closure $write): mixed
+    {
+        try {
+            return $write();
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['slug' => __('validation.unique', ['attribute' => 'slug'])]);
+        }
     }
 
     /**

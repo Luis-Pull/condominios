@@ -8,7 +8,9 @@ use App\OrgUnits\Http\Requests\ListRequest;
 use App\OrgUnits\Http\Resources\DepartmentResource;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The OpenAPI contract of these routes is in App\OrgUnits\Swagger\DepartmentEndpoints: update both together.
@@ -26,7 +28,15 @@ class DepartmentController extends ApiController
 
     public function store(DepartmentRequest $request, Site $site): JsonResponse
     {
-        return $this->created(new DepartmentResource($site->departments()->create($request->validated())));
+        try {
+            $department = $request->write(fn (): Department => $site->departments()->create($request->validated()));
+        } catch (QueryException $exception) {
+            abort_if(in_array($exception->getCode(), ['23000', '23503'], true), Response::HTTP_NOT_FOUND);
+
+            throw $exception;
+        }
+
+        return $this->created(new DepartmentResource($department));
     }
 
     public function show(Site $site, Department $department): JsonResponse
@@ -36,7 +46,7 @@ class DepartmentController extends ApiController
 
     public function update(DepartmentRequest $request, Site $site, Department $department): JsonResponse
     {
-        $department->update($request->validated());
+        $request->write(fn (): bool => $department->update($request->validated()));
 
         return $this->success(new DepartmentResource($department));
     }

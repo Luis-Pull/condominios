@@ -3,6 +3,7 @@
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Tenancy\Models\Tenant;
+use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\InteractsWithTenants;
 
 use function Pest\Laravel\assertDatabaseHas;
@@ -77,6 +78,42 @@ it('returns 422 only when another department of the same site has the slug', fun
     postJson(departmentsUrl($site), ['name' => 'Accounting'])->assertUnprocessable()->assertJsonValidationErrors('slug');
     putJson(departmentsUrl($site) . '/' . $finance->id, ['slug' => 'accounting'])->assertUnprocessable()->assertJsonValidationErrors('slug');
     postJson(departmentsUrl($site), ['name' => 'Maintenance'])->assertCreated()->assertJsonPath('data.slug', 'maintenance');
+});
+
+it('returns 422 when another request takes the slug after the validation', function () {
+    $site = Site::factory()->create();
+    $finance = Department::factory()->for($site)->create(['slug' => 'finance']);
+    $takeSlug = function (string $slug) use ($site): void {
+        Department::factory()->for($site)->createQuietly(['slug' => $slug]);
+    };
+    Department::creating(fn () => $takeSlug('accounting'));
+    Department::updating(fn () => $takeSlug('maintenance'));
+
+    $error = ['slug' => 'The slug has already been taken.'];
+    postJson(departmentsUrl($site), ['name' => 'Accounting'])->assertUnprocessable()->assertJsonValidationErrors($error);
+    putJson(departmentsUrl($site) . '/' . $finance->id, ['slug' => 'maintenance'])->assertUnprocessable()->assertJsonValidationErrors($error);
+
+    expect($site->departments()->pluck('slug')->sort()->values()->all())->toBe(['accounting', 'finance', 'maintenance']);
+});
+
+it('returns 404 when another request deletes the site while a department is created', function () {
+    $site = Site::factory()->create();
+    Department::creating(function () use ($site): void {
+        $site->delete();
+    });
+
+    postJson(departmentsUrl($site), ['name' => 'Finance'])->assertNotFound()->assertJsonPath('message', 'Not Found');
+
+    expect(Department::query()->count())->toBe(0);
+});
+
+it('returns 500 when the database fails to create a department for another reason', function () {
+    $site = Site::factory()->create();
+    Department::creating(function (): void {
+        Schema::drop('ORG_departments');
+    });
+
+    postJson(departmentsUrl($site), ['name' => 'Finance'])->assertInternalServerError();
 });
 
 it('shows a department', function () {
