@@ -48,6 +48,8 @@ it('fails for an id that no tenant can have', function (string $id, string $mess
 
     assertDatabaseCount('tenants', 0);
 })->with([
+    'empty'                               => ['', 'The id of the tenant [] must have at most 63 lowercase letters, digits and hyphens'],
+    'zero'                                => ['0', 'The id of the tenant [0] must have at most 63 lowercase letters, digits and hyphens'],
     'uppercase'                           => ['Acme', 'The id of the tenant [Acme] must have at most 63 lowercase letters, digits and hyphens'],
     'null byte'                           => ["ac\0me", 'must have at most 63 lowercase letters, digits and hyphens'],
     'too long for the name of a database' => [str_repeat('a', 63), 'has more than 63 characters'],

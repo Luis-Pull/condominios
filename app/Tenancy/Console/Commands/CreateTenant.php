@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Validator;
 use Stancl\Tenancy\Exceptions\TenantDatabaseAlreadyExistsException;
 
 /**
- * Creates a tenant with its database. The model validates the id, and a failure leaves no tenant.
+ * Creates a tenant with its database. A failure leaves no tenant.
  */
 class CreateTenant extends Command
 {
@@ -32,8 +32,13 @@ class CreateTenant extends Command
             return self::FAILURE;
         }
 
-        // An id that no tenant can have does not reach the database: the model rejects it below.
-        if (Tenant::isValidId($id) && Tenant::query()->whereKey($id)->exists()) {
+        if (! Tenant::isValidId($id)) {
+            $this->error(InvalidTenantIdException::malformed($id)->getMessage());
+
+            return self::FAILURE;
+        }
+
+        if (Tenant::query()->whereKey($id)->exists()) {
             $this->error("The tenant [{$id}] already exists.");
 
             return self::FAILURE;
