@@ -53,7 +53,17 @@ class DepartmentController extends ApiController
 
     public function destroy(Site $site, Department $department): JsonResponse
     {
-        $department->delete();
+        try {
+            $department->deleteOrFail();
+        } catch (QueryException $exception) {
+            abort_if(
+                in_array($exception->getCode(), ['23000', '23001', '23503'], true),
+                Response::HTTP_CONFLICT,
+                'The department is in use and cannot be deleted.',
+            );
+
+            throw $exception;
+        }
 
         return $this->noContent();
     }

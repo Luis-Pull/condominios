@@ -50,7 +50,7 @@ class SiteController extends ApiController
             abort_if(
                 in_array($exception->getCode(), ['23000', '23001', '23503'], true),
                 Response::HTTP_CONFLICT,
-                'The site has departments and cannot be deleted.',
+                'The site is in use and cannot be deleted.',
             );
 
             throw $exception;

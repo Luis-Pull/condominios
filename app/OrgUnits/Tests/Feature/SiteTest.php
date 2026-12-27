@@ -2,6 +2,7 @@
 
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
+use App\Registry\Models\Condominium;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\InteractsWithTenants;
@@ -133,7 +134,7 @@ it('updates only the fields of the request', function () {
     putJson(SITES . '/' . $site->id, ['name' => ''])->assertUnprocessable()->assertJsonValidationErrors('name');
 });
 
-it('deletes a site without departments', function () {
+it('deletes a site that is not in use', function () {
     $site = Site::factory()->create();
 
     deleteJson(SITES . '/' . $site->id)->assertNoContent();
@@ -146,13 +147,24 @@ it('returns 409 and keeps the site when it has departments', function () {
 
     deleteJson(SITES . '/' . $department->site_id)->assertConflict()->assertExactJson([
         'success' => false,
-        'message' => 'The site has departments and cannot be deleted.',
+        'message' => 'The site is in use and cannot be deleted.',
         'data'    => null,
         'errors'  => null,
     ]);
 
     assertModelExists($department);
     expect(Site::query()->whereKey($department->site_id)->exists())->toBeTrue();
+});
+
+it('returns 409 and keeps the site when it has a condominium in the registry', function () {
+    $condominium = Condominium::factory()->create();
+
+    deleteJson(SITES . '/' . $condominium->site_id)
+        ->assertConflict()
+        ->assertJsonPath('message', 'The site is in use and cannot be deleted.');
+
+    assertModelExists($condominium);
+    expect(Site::query()->whereKey($condominium->site_id)->exists())->toBeTrue();
 });
 
 it('returns 409 when another request adds a department while the site is deleted', function () {
@@ -163,7 +175,7 @@ it('returns 409 when another request adds a department while the site is deleted
 
     deleteJson(SITES . '/' . $site->id)
         ->assertConflict()
-        ->assertJsonPath('message', 'The site has departments and cannot be deleted.');
+        ->assertJsonPath('message', 'The site is in use and cannot be deleted.');
 
     assertModelExists($site);
 });

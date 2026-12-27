@@ -202,6 +202,11 @@ final class DepartmentEndpoints
                 description: 'The tenant or the site does not exist, or the site has no such department',
                 content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
             ),
+            new OA\Response(
+                response: 409,
+                description: 'The department is in use: a role of the site names it',
+                content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
+            ),
         ],
     )]
     public function destroy(): void {}
