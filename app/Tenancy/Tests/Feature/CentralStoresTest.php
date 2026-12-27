@@ -1,29 +1,16 @@
 <?php
 
 use App\Tenancy\Models\Tenant;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Laravel\Pennant\Feature;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Fixtures\RecordTenantJob;
 
 use function Pest\Laravel\artisan;
 
 uses(InteractsWithTenants::class);
-
-class RecordTenantJob implements ShouldQueue
-{
-    use Dispatchable;
-
-    public static mixed $tenant = null;
-
-    public function handle(): void
-    {
-        self::$tenant = tenant('id');
-    }
-}
 
 it('keeps the cache and its locks in the central database inside a tenant', function () {
     config(['cache.default' => 'database']);
