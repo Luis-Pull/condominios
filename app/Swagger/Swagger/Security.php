@@ -5,8 +5,9 @@ namespace App\Swagger\Swagger;
 use OpenApi\Attributes as OA;
 
 /**
- * What every route under `/api/tenants/{tenant}` shares, because its middleware group is `tenant.api`:
+ * What the routes under `/api/tenants/{tenant}` share, because their middleware group is `tenant.api`:
  * the token of the request, how a client gets it, and the answers to a request that has no valid one.
+ * A route that also requires a role answers 403 with `Forbidden` instead of `UserOfAnotherTenant`.
  */
 #[OA\SecurityScheme(
     securityScheme: 'oauth2',
@@ -34,6 +35,11 @@ use OpenApi\Attributes as OA;
 #[OA\Response(
     response: 'UserOfAnotherTenant',
     description: 'The user is not of the tenant',
+    content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
+)]
+#[OA\Response(
+    response: 'Forbidden',
+    description: 'The user is not of the tenant, or has no role that allows the request',
     content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
 )]
 final class Security {}

@@ -4,7 +4,12 @@ use App\Auth\Models\User;
 use App\OrgUnits\Database\Seeders\DemoTenantSeeder;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
+use App\Registry\Access\SiteAccess;
+use App\Registry\Models\Person;
+use App\Registry\Models\SiteRole;
 use App\Registry\Models\TenantRole;
+use App\Registry\Models\Unit;
+use App\Registry\Models\UnitHolder;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -45,9 +50,49 @@ it('creates a manager that can log in, with a role in force in every time zone',
         $role = TenantRole::query()->sole();
 
         expect($role->role)->toBe(TenantRole::ROLE_MANAGER)
-            ->and($role->user_id)->toBe(User::query()->sole()->id)
+            ->and($role->user_id)->toBe(User::query()->where('email', 'manager@example.com')->sole()->id)
             ->and($role->starts_on->toDateString())->toBe('2026-12-27')
             ->and(Auth::validate(['email' => 'manager@example.com', 'password' => 'password']))->toBeTrue();
+    });
+});
+
+it('creates a member of the committee and an owner that can log in and enter only their site', function (string $email, bool $seesAllUnits) {
+    // In the demo sites today is the one of UTC, and the start date is the earliest one in the world.
+    travelTo(new DateTimeImmutable('2026-12-28T01:00:00Z'));
+    seedDemoTenant();
+
+    Tenant::query()->sole()->run(function () use ($email, $seesAllUnits): void {
+        $user = User::query()->where('email', $email)->sole();
+        $access = SiteAccess::for($user, Site::query()->where('slug', 'los-olivos')->sole());
+
+        expect(Auth::validate(['email' => $email, 'password' => 'password']))->toBeTrue()
+            ->and($access->entersSite())->toBeTrue()
+            ->and($access->seesAllUnits())->toBe($seesAllUnits)
+            ->and($access->seesUnit(Unit::query()->where('code', 'A-101')->sole()))->toBeTrue()
+            ->and(SiteAccess::for($user, Site::query()->where('slug', 'los-aromos')->sole())->entersSite())->toBeFalse()
+            ->and(SiteRole::query()->sole()->starts_on->toDateString())->toBe('2026-12-27')
+            ->and(UnitHolder::query()->sole()->starts_on->toDateString())->toBe('2026-12-27');
+    });
+})->with([
+    'committee' => ['committee@example.com', true],
+    'owner'     => ['owner@example.com', false],
+]);
+
+it('keeps deleted the person and the unit of the owner that were deleted', function () {
+    seedDemoTenant();
+
+    $tenant = Tenant::query()->sole();
+    $tenant->run(function (): void {
+        Person::query()->sole()->delete();
+        Unit::query()->sole()->delete();
+    });
+
+    seedDemoTenant();
+
+    $tenant->run(function (): void {
+        expect(Person::query()->withTrashed()->sole()->trashed())->toBeTrue()
+            ->and(Unit::query()->withTrashed()->sole()->trashed())->toBeTrue()
+            ->and(UnitHolder::query()->count())->toBe(1);
     });
 });
 
@@ -57,8 +102,12 @@ it('changes nothing when it runs again', function () {
         Tenant::query()->sole()->run(fn (): array => [
             DB::table('ORG_sites')->orderBy('id')->get()->all(),
             DB::table('ORG_departments')->orderBy('id')->get()->all(),
-            DB::table('users')->get()->all(),
+            DB::table('users')->orderBy('id')->get()->all(),
             DB::table('REG_tenant_roles')->get()->all(),
+            DB::table('REG_site_roles')->get()->all(),
+            DB::table('REG_people')->get()->all(),
+            DB::table('REG_units')->get()->all(),
+            DB::table('REG_unit_holders')->get()->all(),
         ]),
     ];
 

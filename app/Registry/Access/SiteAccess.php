@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * What a user may read in one condominium on one day, from the roles and the units that the registry gives them.
+ * What a user may do in one condominium on one day, from the roles and the units that the registry gives them.
  * The levels add up: a member of the committee who owns a unit has both.
  */
 final readonly class SiteAccess
@@ -32,12 +32,14 @@ final readonly class SiteAccess
 
     /**
      * @param  list<string>  $siteRoles  The roles of the user in the condominium
+     * @param  bool  $isAdministrator  Whether one of those roles is administrator of the whole condominium, not of one area
      * @param  list<int>  $unitIds  The units of the condominium that the user holds
      */
     private function __construct(
         public int $siteId,
         public bool $isTenantManager,
         public array $siteRoles,
+        public bool $isAdministrator,
         public array $unitIds,
     ) {}
 
@@ -53,37 +55,60 @@ final readonly class SiteAccess
     {
         $day = ($on ?? Carbon::today(Condominium::query()->find($site->id)?->timezone))->toDateString();
 
-        $isTenantManager = TenantRole::query()
-            ->where('tenant_id', $user->tenant_id)
-            ->where('user_id', $user->id)
-            ->where('role', TenantRole::ROLE_MANAGER)
-            ->where(fn (Builder $query) => self::inForce($query, $day))
-            ->exists();
+        $siteRoles = self::siteRolesOf($user, $day)->where('site_id', $site->id)->get();
 
-        $siteRoles = SiteRole::query()
-            ->where('tenant_id', $user->tenant_id)
-            ->where('user_id', $user->id)
-            ->where('site_id', $site->id)
-            ->where(fn (Builder $query) => self::inForce($query, $day))
-            ->get()
-            ->map(fn (SiteRole $siteRole): string => $siteRole->role);
-
-        $unitIds = UnitHolder::query()
-            ->where('tenant_id', $user->tenant_id)
-            ->where('site_id', $site->id)
-            ->where(fn (Builder $query) => self::inForce($query, $day))
-            ->whereHas('person', fn (Builder $person) => $person->where('user_id', $user->id))
-            // A deleted unit gives no access.
-            ->whereHas('unit')
-            ->get()
+        $unitIds = self::heldUnitsOf($user, $day)->where('site_id', $site->id)->get()
             ->map(fn (UnitHolder $holder): int => $holder->unit_id);
 
         return new self(
             $site->id,
-            $isTenantManager,
-            array_values($siteRoles->unique()->all()),
+            self::managerRolesOf($user, $day)->exists(),
+            array_values($siteRoles->map(fn (SiteRole $siteRole): string => $siteRole->role)->unique()->all()),
+            $siteRoles->contains(fn (SiteRole $siteRole): bool => $siteRole->role === SiteRole::ROLE_ADMINISTRATOR
+                && $siteRole->department_id === null),
             array_values($unitIds->unique()->all()),
         );
+    }
+
+    /**
+     * Whether the user is a manager of the tenant today, for what is not of one condominium, like creating one.
+     * Today is the one of the application, as in a site that has no condominium yet.
+     */
+    public static function managesTenant(User $user): bool
+    {
+        return self::managerRolesOf($user, Carbon::today()->toDateString())->exists();
+    }
+
+    /**
+     * Limit a query of sites to the ones that the user enters today: the same ones that entersSite() accepts, each
+     * with the day of its own timezone. Like limit(), it is a scope of the query.
+     *
+     * @param  Builder<Site>  $sites
+     * @return Builder<Site>
+     */
+    public static function limitSites(User $user, Builder $sites): Builder
+    {
+        $today = Carbon::today()->toDateString();
+        // The timezones of the condominiums, by the day that it is in them: three days at most.
+        $timezones = Condominium::query()->select('timezone')->distinct()->get()
+            ->map(fn (Condominium $condominium): string => $condominium->timezone)
+            ->groupBy(fn (string $timezone): string => Carbon::today($timezone)->toDateString());
+
+        return $sites->withGlobalScope(self::class . ':sites', function (Builder $query) use ($user, $today, $timezones): void {
+            $id = $query->qualifyColumn('id');
+
+            $query->where(function (Builder $query) use ($user, $id, $today, $timezones): void {
+                $query->where(fn (Builder $query) => $query
+                    ->whereNotIn($id, Condominium::query()->select('site_id'))
+                    ->where(fn (Builder $query) => self::entered($query, $id, $user, $today)));
+
+                foreach ($timezones as $day => $zones) {
+                    $query->orWhere(fn (Builder $query) => $query
+                        ->whereIn($id, Condominium::query()->select('site_id')->whereIn('timezone', $zones))
+                        ->where(fn (Builder $query) => self::entered($query, $id, $user, (string) $day)));
+                }
+            });
+        });
     }
 
     /**
@@ -92,6 +117,19 @@ final readonly class SiteAccess
     public function entersSite(): bool
     {
         return $this->isTenantManager || $this->siteRoles !== [] || $this->unitIds !== [];
+    }
+
+    /**
+     * The internal areas are for who runs the condominium: the holder of a unit does not read them.
+     */
+    public function readsDepartments(): bool
+    {
+        return $this->isTenantManager || $this->siteRoles !== [];
+    }
+
+    public function writesDepartments(): bool
+    {
+        return $this->isTenantManager || $this->isAdministrator;
     }
 
     public function seesAllUnits(): bool
@@ -123,6 +161,54 @@ final readonly class SiteAccess
                 $query->whereIn($query->qualifyColumn('id'), $this->unitIds);
             }
         });
+    }
+
+    /**
+     * The condition of entersSite(), in a query of sites.
+     *
+     * @param  Builder<Site>  $sites
+     */
+    private static function entered(Builder $sites, string $id, User $user, string $day): void
+    {
+        $sites->whereExists(self::managerRolesOf($user, $day))
+            ->orWhereIn($id, self::siteRolesOf($user, $day)->select('site_id'))
+            ->orWhereIn($id, self::heldUnitsOf($user, $day)->select('site_id'));
+    }
+
+    /**
+     * @return Builder<TenantRole>
+     */
+    private static function managerRolesOf(User $user, string $day): Builder
+    {
+        return TenantRole::query()
+            ->where('tenant_id', $user->tenant_id)
+            ->where('user_id', $user->id)
+            ->where('role', TenantRole::ROLE_MANAGER)
+            ->where(fn (Builder $query) => self::inForce($query, $day));
+    }
+
+    /**
+     * @return Builder<SiteRole>
+     */
+    private static function siteRolesOf(User $user, string $day): Builder
+    {
+        return SiteRole::query()
+            ->where('tenant_id', $user->tenant_id)
+            ->where('user_id', $user->id)
+            ->where(fn (Builder $query) => self::inForce($query, $day));
+    }
+
+    /**
+     * @return Builder<UnitHolder>
+     */
+    private static function heldUnitsOf(User $user, string $day): Builder
+    {
+        return UnitHolder::query()
+            ->where('tenant_id', $user->tenant_id)
+            ->where(fn (Builder $query) => self::inForce($query, $day))
+            ->whereHas('person', fn (Builder $person) => $person->where('user_id', $user->id))
+            // A deleted unit gives no access.
+            ->whereHas('unit');
     }
 
     /**

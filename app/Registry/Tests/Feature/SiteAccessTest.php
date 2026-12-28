@@ -278,6 +278,61 @@ it('limits a query whatever its other conditions are', function () {
         ->and($related->sole()->unit?->code)->toBe('O-101');
 });
 
+it('lists the sites that the user enters, each with the day of its timezone', function (string $link, string $startsOn, ?string $endsOn, array $slugs) {
+    // It is 15 June in Buenos Aires, 16 June in UTC, the day of a site without a condominium, and in Tokyo.
+    travelTo('2026-06-16 00:30:00');
+    Condominium::factory()->for(condominium('olivos'))->create(['timezone' => 'America/Argentina/Buenos_Aires']);
+    Condominium::factory()->for(condominium('aromos'))->create(['timezone' => 'Asia/Tokyo']);
+    Unit::factory()->for(Site::factory()->create(['slug' => 'cedros']))->create(['code' => 'C-101']);
+    $user = savedUser();
+    $dates = ['starts_on' => $startsOn, 'ends_on' => $endsOn];
+
+    if ($link === 'tenant role') {
+        TenantRole::factory()->for($user)->create($dates);
+    }
+
+    foreach (['olivos' => 'O-101', 'aromos' => 'A-101', 'cedros' => 'C-101'] as $slug => $code) {
+        match ($link) {
+            'site role' => SiteRole::factory()->for(condominium($slug))->for($user)->create($dates),
+            'unit'      => holdUnit($user, $code, $dates),
+            default     => null,
+        };
+    }
+
+    $entered = Site::query()->orderBy('slug')->get()->filter(fn (Site $site): bool => $user->can('view', $site));
+
+    expect(SiteAccess::limitSites($user, Site::query())->orderBy('slug')->pluck('slug')->all())->toBe($slugs)
+        ->and(array_values($entered->pluck('slug')->all()))->toBe($slugs);
+})->with(['tenant role', 'site role', 'unit'])->with([
+    'started on 15 June' => ['2026-06-15', null, ['aromos', 'cedros', 'olivos']],
+    'starts on 16 June'  => ['2026-06-16', null, ['aromos', 'cedros']],
+    'ends on 15 June'    => ['2026-01-01', '2026-06-15', ['olivos']],
+]);
+
+it('lists no site through a deleted person, a deleted unit or a user of another tenant', function () {
+    $user = savedUser();
+    holdUnit($user, 'O-101')->unit()->firstOrFail()->delete();
+    $withoutPerson = savedUser();
+    holdUnit($withoutPerson, 'A-101')->person()->firstOrFail()->delete();
+    TenantRole::factory()->for($foreigner = savedUser())->create();
+    $foreigner->tenant_id = 'globex';
+
+    foreach ([$user, $withoutPerson, $foreigner] as $stranger) {
+        expect(SiteAccess::limitSites($stranger, Site::query())->count())->toBe(0);
+    }
+});
+
+it('limits a query of sites whatever its other conditions are', function () {
+    $user = savedUser();
+    holdUnit($user, 'O-101');
+
+    $before = SiteAccess::limitSites($user, Site::query()->where('slug', 'olivos')->orWhere('slug', 'aromos'));
+    $after = SiteAccess::limitSites($user, Site::query())->where('slug', 'olivos')->orWhere('slug', 'aromos');
+
+    expect($before->pluck('slug')->all())->toBe(['olivos'])
+        ->and($after->pluck('slug')->all())->toBe(['olivos']);
+});
+
 it('resolves the access with four queries, and answers without more', function () {
     $user = savedUser();
     SiteRole::factory()->for(condominium('olivos'))->for($user)->create();

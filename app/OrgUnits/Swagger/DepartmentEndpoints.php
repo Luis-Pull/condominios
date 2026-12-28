@@ -40,7 +40,7 @@ final class DepartmentEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -80,7 +80,7 @@ final class DepartmentEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -117,7 +117,7 @@ final class DepartmentEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such department',
@@ -150,7 +150,7 @@ final class DepartmentEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such department',
@@ -186,7 +186,7 @@ final class DepartmentEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such department',
@@ -214,7 +214,7 @@ final class DepartmentEndpoints
         responses: [
             new OA\Response(response: 204, description: 'The department is deleted'),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such department',
