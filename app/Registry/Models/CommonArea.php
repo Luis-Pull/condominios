@@ -25,12 +25,16 @@ class CommonArea extends Model
 
     public const string STATUS_INACTIVE = 'inactive';
 
+    public const array STATUSES = [self::STATUS_ACTIVE, self::STATUS_INACTIVE];
+
     /** @use HasFactory<CommonAreaFactory> */
     use HasFactory;
 
     protected $table = 'REG_common_areas';
 
-    protected $fillable = ['name', 'status'];
+    protected $fillable = ['building_id', 'name', 'status'];
+
+    protected $attributes = ['status' => self::STATUS_ACTIVE];
 
     /**
      * @return BelongsTo<Site, $this>
@@ -46,6 +50,16 @@ class CommonArea extends Model
     public function building(): BelongsTo
     {
         return $this->belongsTo(Building::class);
+    }
+
+    /**
+     * A request can bring the id of the building as text.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['building_id' => 'integer'];
     }
 
     protected static function newFactory(): CommonAreaFactory

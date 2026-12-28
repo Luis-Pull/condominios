@@ -17,4 +17,13 @@ use OpenApi\Attributes as OA;
     schema: new OA\Schema(type: 'integer'),
     example: 1,
 )]
+#[OA\Parameter(
+    parameter: 'CommonArea',
+    name: 'common_area',
+    in: 'path',
+    required: true,
+    description: 'The id of the common area',
+    schema: new OA\Schema(type: 'integer'),
+    example: 1,
+)]
 final class Parameters {}
