@@ -7,6 +7,7 @@ use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Registry\Access\SiteAccess;
 use App\Registry\Models\Building;
+use App\Registry\Models\CommonArea;
 use App\Registry\Models\Unit;
 use App\Registry\Policies\DepartmentPolicy;
 use App\Registry\Policies\SitePolicy;
@@ -32,8 +33,9 @@ class RegistryServiceProvider extends ServiceProvider
 
         Gate::define('registry.manage', fn (User $user, Site $site): bool => SiteAccess::for($user, $site)->administersSite());
 
-        // The scoped routes look for a building through its site, whose module does not know the registry.
+        // The scoped routes look for these records through their site, whose module does not know the registry.
         Site::resolveRelationUsing('buildings', fn (Site $site): HasMany => $site->hasMany(Building::class));
+        Site::resolveRelationUsing('commonAreas', fn (Site $site): HasMany => $site->hasMany(CommonArea::class));
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('tenant.api')
