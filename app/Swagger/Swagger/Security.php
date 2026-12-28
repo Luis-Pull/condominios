@@ -6,7 +6,7 @@ use OpenApi\Attributes as OA;
 
 /**
  * What the routes under `/api/tenants/{tenant}` share, because their middleware group is `tenant.api`:
- * the token of the request, how the portal gets it, and the answers to a request that has no valid one.
+ * the token of the request, how a client gets it, and the answers to a request that has no valid one.
  * A route that also requires a role answers 403 with `Forbidden` instead of `UserOfAnotherTenant`.
  */
 #[OA\SecurityScheme(

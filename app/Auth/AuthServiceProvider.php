@@ -27,7 +27,7 @@ use Stancl\Tenancy\Events\RevertedToCentralContext;
 use Stancl\Tenancy\Events\TenancyBootstrapped;
 
 /**
- * The accounts of the people that use a tenant, and the tokens that the portal gets for them.
+ * The accounts of the people that use a tenant, and the tokens that the clients of the platform get for them.
  */
 class AuthServiceProvider extends ServiceProvider
 {

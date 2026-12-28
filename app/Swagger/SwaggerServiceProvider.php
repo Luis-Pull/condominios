@@ -2,8 +2,10 @@
 
 namespace App\Swagger;
 
+use App\Swagger\Http\Controllers\DocumentationController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use L5Swagger\Http\Controllers\SwaggerController;
 use L5Swagger\L5SwaggerServiceProvider;
 
 class SwaggerServiceProvider extends ServiceProvider
@@ -15,6 +17,8 @@ class SwaggerServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadViewsFrom(__DIR__ . '/resources/views', 'swagger');
+
         if (! $this->app->routesAreCached()) {
             Route::middleware('api')
                 ->prefix('api')
@@ -42,5 +46,8 @@ class SwaggerServiceProvider extends ServiceProvider
             'l5-swagger.documentations.default.routes.docs'         => 'api/docs',
             'l5-swagger.defaults.constants.API_DOCUMENTATION_TITLE' => config('app.name'),
         ]);
+
+        // The routes of the package use its controller by name.
+        $this->app->bind(SwaggerController::class, DocumentationController::class);
     }
 }

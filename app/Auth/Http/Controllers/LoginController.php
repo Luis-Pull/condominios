@@ -10,7 +10,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * The login page of a tenant, where the portal sends a person to get a code. The portal never sees the password.
+ * The login page of a tenant, where a client sends a person to get a code. The client never sees the password.
  */
 class LoginController extends Controller
 {
@@ -36,7 +36,7 @@ class LoginController extends Controller
     }
 
     /**
-     * End the session of the login page. The tokens that the portal already has stay valid:
+     * End the session of the login page. The tokens that a client already has stay valid:
      * AuthController::logout() revokes them.
      */
     public function destroy(Request $request): RedirectResponse
