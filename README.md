@@ -72,7 +72,7 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 - **Rutas de un tenant**: van bajo `api/tenants/{tenant}` con el middleware `IdentifyTenant`.
 - **Migraciones de un tenant**: van en `app/<Módulo>/Database/Migrations/Tenant/` y corren al crear el tenant; `php artisan tenants:migrate` las corre en los que ya existen. Las de la base central van en `app/<Módulo>/Database/Migrations/`.
 - **Tablas de un tenant**: llevan `tenant_id` con el id del tenant como valor por defecto (`tenant('id')` en la migración), así que el código no lo escribe. Sus llaves únicas y foráneas empiezan por él: una tabla de un site referencia `(tenant_id, site_id)` y una de un department, `(tenant_id, site_id, department_id)`.
-- **Tablas de Passport**: las `oauth_*` son las del paquete y no llevan `tenant_id`. No corras `passport:install` ni `install:api --passport`: crean esas tablas en la base central. Los comandos del paquete que leen o escriben tokens se corren por tenant, como `php artisan tenants:run passport:purge`. Las vigencias de los tokens están en `config/passport.php`.
+- **Tablas de Passport**: las `oauth_*` son las del paquete y no llevan `tenant_id`. No corras `passport:install` ni `install:api --passport`: crean esas tablas en la base central. Los comandos del paquete que usan esas tablas se corren por tenant, como `php artisan tenants:run passport:purge`. Las vigencias de los tokens están en `config/passport.php`.
 - **Caché**: es compartida. Una clave con datos de un tenant debe incluir su id.
 - **Pruebas**: una prueba que crea tenants usa `Tests\Concerns\InteractsWithTenants` en lugar de `RefreshDatabase`, porque PostgreSQL no crea una base de datos dentro de una transacción.
 
