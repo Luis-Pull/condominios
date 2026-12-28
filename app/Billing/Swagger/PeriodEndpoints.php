@@ -239,7 +239,7 @@ final class PeriodEndpoints
             ),
             new OA\Response(
                 response: 409,
-                description: 'The period is not open, is not the latest one of the site, or has expenses, also deleted ones',
+                description: 'The period is not open, is not the latest one of the site, has expenses, also deleted ones, or is in use',
                 content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
             ),
         ],
