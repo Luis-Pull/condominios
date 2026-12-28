@@ -18,6 +18,15 @@ use OpenApi\Attributes as OA;
     example: 1,
 )]
 #[OA\Parameter(
+    parameter: 'ExpenseCategory',
+    name: 'expense_category',
+    in: 'path',
+    required: true,
+    description: 'The id of the expense category',
+    schema: new OA\Schema(type: 'integer'),
+    example: 1,
+)]
+#[OA\Parameter(
     parameter: 'Period',
     name: 'period',
     in: 'path',
