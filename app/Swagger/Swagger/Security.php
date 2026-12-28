@@ -6,7 +6,7 @@ use OpenApi\Attributes as OA;
 
 /**
  * What every route under `/api/tenants/{tenant}` shares, because its middleware group is `tenant.api`:
- * the token of the request, how the portal gets it, and the answers to a request that has no valid one.
+ * the token of the request, how a client gets it, and the answers to a request that has no valid one.
  */
 #[OA\SecurityScheme(
     securityScheme: 'oauth2',
