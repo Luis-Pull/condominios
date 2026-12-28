@@ -2,16 +2,22 @@
 
 namespace App\Registry;
 
+use App\Auth\Models\User;
 use App\OrgUnits\Models\Site;
+use App\Registry\Access\SiteAccess;
+use App\Registry\Models\Building;
+use App\Registry\Models\SiteRole;
 use App\Registry\Models\Unit;
 use App\Registry\Policies\SitePolicy;
 use App\Registry\Policies\UnitPolicy;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 /**
  * The registry of a condominium: its buildings, units, common areas, people and roles, and what each user may
- * read of it.
+ * read and change of it.
  *
  * It does not register its migrations: tenants:migrate reads them from the paths of config/tenancy.php.
  */
@@ -21,5 +27,19 @@ class RegistryServiceProvider extends ServiceProvider
     {
         Gate::policy(Site::class, SitePolicy::class);
         Gate::policy(Unit::class, UnitPolicy::class);
+
+        Gate::define('registry.view', fn (User $user, Site $site): bool => SiteAccess::for($user, $site)->entersSite());
+        Gate::define('registry.manage', fn (User $user, Site $site): bool => SiteAccess::for($user, $site)
+            ->holds(SiteRole::ROLE_ADMINISTRATOR));
+
+        // The scoped routes look for a building through its site, whose module does not know the registry.
+        Site::resolveRelationUsing('buildings', fn (Site $site): HasMany => $site->hasMany(Building::class));
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('tenant.api')
+                ->prefix('api/tenants/{tenant}/registry')
+                ->name('tenants.registry.')
+                ->group(__DIR__ . '/routes/api.php');
+        }
     }
 }

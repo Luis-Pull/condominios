@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * What a user may read in one condominium on one day, from the roles and the units that the registry gives them.
+ * What a user may do in one condominium on one day, from the roles and the units that the registry gives them.
  * The levels add up: a member of the committee who owns a unit has both.
  */
 final readonly class SiteAccess
@@ -92,6 +92,14 @@ final readonly class SiteAccess
     public function entersSite(): bool
     {
         return $this->isTenantManager || $this->siteRoles !== [] || $this->unitIds !== [];
+    }
+
+    /**
+     * Whether the user has one of these roles in the condominium. The manager of the tenant acts as any of them.
+     */
+    public function holds(string ...$roles): bool
+    {
+        return $this->isTenantManager || array_intersect($this->siteRoles, $roles) !== [];
     }
 
     public function seesAllUnits(): bool

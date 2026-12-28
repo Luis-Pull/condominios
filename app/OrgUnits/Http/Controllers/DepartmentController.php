@@ -4,10 +4,10 @@ namespace App\OrgUnits\Http\Controllers;
 
 use App\Http\Controllers\ApiController;
 use App\OrgUnits\Http\Requests\DepartmentRequest;
-use App\OrgUnits\Http\Requests\ListRequest;
 use App\OrgUnits\Http\Resources\DepartmentResource;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
+use App\Support\Api\ListRequest;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
