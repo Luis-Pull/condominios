@@ -5,6 +5,7 @@ namespace App\Billing;
 use App\Auth\Models\User;
 use App\Billing\Models\Fund;
 use App\Billing\Models\Period;
+use App\Billing\Models\Sector;
 use App\OrgUnits\Models\Site;
 use App\Registry\Access\SiteAccess;
 use App\Registry\Access\TenantAccess;
@@ -38,12 +39,12 @@ class BillingServiceProvider extends ServiceProvider
     public const string MANAGE_CATALOG = 'billing.catalog.manage';
 
     /**
-     * Read the billing of one condominium, like its funds and its periods.
+     * Read the billing of one condominium, like its funds, its periods and its sectors.
      */
     public const string VIEW_SITE = 'billing.site.view';
 
     /**
-     * Change how the billing of one condominium is set up, like its funds and its periods.
+     * Change how the billing of one condominium is set up, like its funds, its periods and its sectors.
      */
     public const string MANAGE_SITE = 'billing.site.manage';
 
@@ -54,6 +55,7 @@ class BillingServiceProvider extends ServiceProvider
         // The scoped routes look for these records through their site, whose module does not know the billing.
         Site::resolveRelationUsing('funds', fn (Site $site): HasMany => $site->hasMany(Fund::class));
         Site::resolveRelationUsing('periods', fn (Site $site): HasMany => $site->hasMany(Period::class));
+        Site::resolveRelationUsing('sectors', fn (Site $site): HasMany => $site->hasMany(Sector::class));
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('tenant.api')

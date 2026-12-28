@@ -28,7 +28,7 @@ class Sector extends Model
 
     protected $table = 'BIL_sectors';
 
-    protected $fillable = ['name', 'is_general'];
+    protected $fillable = ['name', 'is_general', 'building_id'];
 
     /**
      * @return BelongsTo<Site, $this>
@@ -55,14 +55,15 @@ class Sector extends Model
     }
 
     /**
-     * Get the attributes that should be cast.
+     * Get the attributes that should be cast. A request can bring the id of the building as text.
      *
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
-            'is_general' => 'boolean',
+            'building_id' => 'integer',
+            'is_general'  => 'boolean',
         ];
     }
 

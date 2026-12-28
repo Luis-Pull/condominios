@@ -5,6 +5,7 @@ use App\Billing\Http\Controllers\ExpenseCategoryController;
 use App\Billing\Http\Controllers\FundController;
 use App\Billing\Http\Controllers\FundMovementController;
 use App\Billing\Http\Controllers\PeriodController;
+use App\Billing\Http\Controllers\SectorController;
 use App\Billing\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
@@ -53,3 +54,10 @@ Route::patch('sites/{site}/periods/{period}', [PeriodController::class, 'update'
     ->scopeBindings()
     ->where(['site' => '[0-9]{1,18}', 'period' => '[0-9]{1,18}'])
     ->middleware('can:' . BillingServiceProvider::MANAGE_SITE . ',site');
+
+// Scoped: a sector is found only under its own site.
+Route::apiResource('sites.sectors', SectorController::class)
+    ->scoped()
+    ->where(['site' => '[0-9]{1,18}', 'sector' => '[0-9]{1,18}'])
+    ->middlewareFor(['index', 'show'], 'can:' . BillingServiceProvider::VIEW_SITE . ',site')
+    ->middlewareFor(['store', 'update', 'destroy'], 'can:' . BillingServiceProvider::MANAGE_SITE . ',site');
