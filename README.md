@@ -46,6 +46,14 @@ composer run dev
 
 Antes de abrir un pull request, ejecuta lo que corre el check `Laravel`: los comandos están en la sección "El check de la tecnología" de `.github/CONTRIBUTING.md`.
 
+### Llaves de los tokens
+
+Los tokens de acceso se firman con un par de llaves RSA, el mismo para todos los tenants.
+
+- **En el entorno local**: `php artisan passport:keys` las crea en `storage/`, y Git ignora esos archivos. En `.env`, `PASSPORT_PRIVATE_KEY` y `PASSPORT_PUBLIC_KEY` van vacías.
+- **En los demás entornos**: van en esas dos variables, nunca en un archivo ni en el repositorio. Sin llaves, una ruta que exige un token responde 500.
+- **En las pruebas**: una prueba que emite o lee tokens reales usa `Tests\Concerns\UsesPassportKeys`, que crea el par en memoria.
+
 ## Conceptos
 
 - **Tenant**: la administradora que gestiona uno o más condominios.
@@ -56,7 +64,7 @@ Los edificios, unidades (departamentos, cocheras, bauleras) y áreas comunes for
 
 ## Tenancy
 
-Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se identifica por la ruta: `/api/tenants/{tenant}`. La base de un tenant guarda también sus usuarios: el mismo correo en dos tenants son dos cuentas. La base central guarda la tabla `tenants`, las sesiones, la caché, las colas y las features de Pennant. Lo implementa `app/Tenancy/` con `stancl/tenancy`.
+Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se identifica por la ruta: `/api/tenants/{tenant}`. La base de un tenant guarda también sus usuarios, y los clientes y tokens OAuth de Laravel Passport: el mismo correo en dos tenants son dos cuentas, y un token solo vale en el tenant que lo emitió. La base central guarda la tabla `tenants`, las sesiones, la caché, las colas y las features de Pennant. Lo implementa `app/Tenancy/` con `stancl/tenancy`.
 
 - **Crear un tenant**: `php artisan tenants:create acme "Acme"` crea el tenant con su base de datos y corre sus migraciones. Si falla, no crea nada y termina con un código distinto de cero.
 - **Tenant de demostración**: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'` crea el tenant `demo` con dos sites y sus departments. Volver a correrlo crea lo que falte y no cambia lo que ya existe. En producción se niega y no crea nada. Si ya tenías un tenant `demo`, corre antes `php artisan tenants:migrate`.
@@ -64,6 +72,7 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 - **Rutas de un tenant**: van bajo `api/tenants/{tenant}` con el middleware `IdentifyTenant`.
 - **Migraciones de un tenant**: van en `app/<Módulo>/Database/Migrations/Tenant/` y corren al crear el tenant; `php artisan tenants:migrate` las corre en los que ya existen. Las de la base central van en `app/<Módulo>/Database/Migrations/`.
 - **Tablas de un tenant**: llevan `tenant_id` con el id del tenant como valor por defecto (`tenant('id')` en la migración), así que el código no lo escribe. Sus llaves únicas y foráneas empiezan por él: una tabla de un site referencia `(tenant_id, site_id)` y una de un department, `(tenant_id, site_id, department_id)`.
+- **Tablas de Passport**: las `oauth_*` son las del paquete y no llevan `tenant_id`. No corras `passport:install` ni `install:api --passport`: crean esas tablas en la base central. Los comandos del paquete que usan esas tablas se corren por tenant, como `php artisan tenants:run passport:purge`. Las vigencias de los tokens están en `config/passport.php`.
 - **Caché**: es compartida. Una clave con datos de un tenant debe incluir su id.
 - **Pruebas**: una prueba que crea tenants usa `Tests\Concerns\InteractsWithTenants` en lugar de `RefreshDatabase`, porque PostgreSQL no crea una base de datos dentro de una transacción.
 
@@ -107,7 +116,7 @@ Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/B
 
 ## Prefijos de tabla
 
-Cada tabla de un módulo lleva el prefijo de ese módulo. Las excepciones son las tablas del framework y de los paquetes, que conservan su nombre: `tenants`, de `stancl/tenancy`, en la base central; `users`, `password_reset_tokens` y las que agregue el paquete OAuth (`oauth_*`), de `app/Auth/`, en la base de cada tenant.
+Cada tabla de un módulo lleva el prefijo de ese módulo. Las excepciones son las tablas del framework y de los paquetes, que conservan su nombre: `tenants`, de `stancl/tenancy`, en la base central; `users`, `password_reset_tokens` y las de `laravel/passport` (`oauth_*`), de `app/Auth/`, en la base de cada tenant.
 
 - El prefijo son **tres letras mayúsculas** más `_`, seguido del nombre de la tabla en plural y en inglés: `REG_units`, `BIL_periods`.
 - **Todo índice y toda llave foránea lleva un nombre explícito**; no se deja que Laravel lo genere.
