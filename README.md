@@ -78,7 +78,7 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 
 ## Acceso a un condominio
 
-Qué puede leer un usuario en un condominio sale del padrón. Lo resuelve `App\Registry\Access\SiteAccess` con los roles y las unidades vigentes ese día, el primero y el último incluidos. Los niveles se suman. Ninguna ruta lo usa todavía.
+Qué puede leer un usuario en un condominio sale del padrón. Lo resuelve `App\Registry\Access\SiteAccess` con los roles y las unidades vigentes ese día, el primero y el último incluidos. El día es el de la zona horaria del condominio (`REG_condominiums.timezone`), o el de la aplicación si el site no tiene fila en esa tabla. Los niveles se suman. Ninguna ruta lo usa todavía.
 
 | Quién | De dónde sale | Qué lee |
 | --- | --- | --- |

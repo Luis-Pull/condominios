@@ -3,6 +3,7 @@
 use App\Auth\Models\User;
 use App\OrgUnits\Models\Site;
 use App\Registry\Access\SiteAccess;
+use App\Registry\Models\Condominium;
 use App\Registry\Models\Person;
 use App\Registry\Models\SiteRole;
 use App\Registry\Models\TenantRole;
@@ -165,6 +166,48 @@ it('counts a role or a unit only from its first day to its last one', function (
     'starts today'    => ['2026-06-15', null, true],
 ]);
 
+it('takes today from the timezone of the condominium', function (string $link, string $now, string $startsOn, ?string $endsOn, bool $inForce) {
+    travelTo($now);
+    $olivos = condominium('olivos');
+    Condominium::factory()->for($olivos)->create(['timezone' => 'America/Argentina/Buenos_Aires']);
+    $user = savedUser();
+    $dates = ['starts_on' => $startsOn, 'ends_on' => $endsOn];
+
+    match ($link) {
+        'tenant role' => TenantRole::factory()->for($user)->create($dates),
+        'site role'   => SiteRole::factory()->for($olivos)->for($user)->create($dates),
+        default       => holdUnit($user, 'O-101', $dates),
+    };
+
+    expect($user->can('view', $olivos))->toBe($inForce)
+        ->and($user->can('view', unitOf('O-101')))->toBe($inForce)
+        ->and(readableUnits($user, $olivos) !== [])->toBe($inForce);
+})->with(['tenant role', 'site role', 'unit'])->with([
+    // Buenos Aires is three hours behind UTC, so both moments are on 16 June in UTC.
+    'starts tomorrow, at 21:30 on 15 June' => ['2026-06-16 00:30:00', '2026-06-16', null, false],
+    'ends today, at 21:30 on 15 June'      => ['2026-06-16 00:30:00', '2026-01-01', '2026-06-15', true],
+    'starts today, at 00:30 on 16 June'    => ['2026-06-16 03:30:00', '2026-06-16', null, true],
+    'ended yesterday, at 00:30 on 16 June' => ['2026-06-16 03:30:00', '2026-01-01', '2026-06-15', false],
+]);
+
+it('takes today from the timezone of the application for a site without a condominium', function () {
+    travelTo('2026-06-16 00:30:00');
+    $user = savedUser();
+    holdUnit($user, 'O-101', ['starts_on' => '2026-01-01', 'ends_on' => '2026-06-15']);
+    holdUnit($user, 'O-102', ['starts_on' => '2026-06-16']);
+
+    expect(readableUnits($user, condominium('olivos')))->toBe(['O-102']);
+});
+
+it('keeps the day that is asked, whatever the timezone of the condominium is', function () {
+    Condominium::factory()->for(condominium('olivos'))->create(['timezone' => 'America/Argentina/Buenos_Aires']);
+    $user = savedUser();
+    holdUnit($user, 'O-101', ['starts_on' => '2026-01-01', 'ends_on' => '2026-03-31']);
+    holdUnit($user, 'O-102', ['starts_on' => '2026-04-01']);
+
+    expect(readableUnits($user, condominium('olivos'), Carbon::parse('2026-04-01 00:30:00')))->toBe(['O-102']);
+});
+
 it('resolves the access of the day that is asked', function () {
     $user = savedUser();
     holdUnit($user, 'O-101', ['starts_on' => '2026-01-01', 'ends_on' => '2026-03-31']);
@@ -235,7 +278,7 @@ it('limits a query whatever its other conditions are', function () {
         ->and($related->sole()->unit?->code)->toBe('O-101');
 });
 
-it('resolves the access with three queries, and answers without more', function () {
+it('resolves the access with four queries, and answers without more', function () {
     $user = savedUser();
     SiteRole::factory()->for(condominium('olivos'))->for($user)->create();
     holdUnit($user, 'O-101');
@@ -247,7 +290,7 @@ it('resolves the access with three queries, and answers without more', function 
 
     expect($access->entersSite())->toBeTrue()
         ->and($access->seesUnit($unit))->toBeTrue()
-        ->and(DB::getQueryLog())->toHaveCount(3);
+        ->and(DB::getQueryLog())->toHaveCount(4);
 });
 
 it('answers the policies of a condominium and of a unit', function () {

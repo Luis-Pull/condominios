@@ -4,6 +4,7 @@ namespace App\Registry\Access;
 
 use App\Auth\Models\User;
 use App\OrgUnits\Models\Site;
+use App\Registry\Models\Condominium;
 use App\Registry\Models\SiteRole;
 use App\Registry\Models\TenantRole;
 use App\Registry\Models\Unit;
@@ -41,15 +42,16 @@ final readonly class SiteAccess
     ) {}
 
     /**
-     * Resolve the access of a user on a day, today by default. A role or a unit counts from its first day to its
-     * last one, both included.
+     * Resolve the access of a user on a day, by default today in the timezone of the condominium, or in the one of
+     * the application for a site without a condominium. A role or a unit counts from its first day to its last one,
+     * both included.
      *
      * The user must be read from the database, which fills in its `tenant_id`: a user of another tenant can have
      * the id of one of this tenant, so without the right tenant there is no access.
      */
     public static function for(User $user, Site $site, ?CarbonInterface $on = null): self
     {
-        $day = ($on ?? Carbon::today())->toDateString();
+        $day = ($on ?? Carbon::today(Condominium::query()->find($site->id)?->timezone))->toDateString();
 
         $isTenantManager = TenantRole::query()
             ->where('tenant_id', $user->tenant_id)
