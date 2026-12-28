@@ -70,6 +70,7 @@ Al desplegar, además:
 
 - Define las llaves de los tokens y corre las migraciones, también las de los tenants (`php artisan tenants:migrate`), antes de `auth:sync-clients`.
 - Sirve la aplicación por HTTPS, con `APP_URL` y `SESSION_SECURE_COOKIE=true`.
+- Corre `php artisan schedule:run` cada minuto con cron, o deja `php artisan schedule:work` corriendo: sin eso no se borran los tokens vencidos.
 - Si hay un proxy o un balanceador delante, decláralo con `trustProxies` en `bootstrap/app.php`. Sin eso, todas las personas parecen venir de la misma dirección y comparten el límite de intentos del login.
 
 ## Conceptos
@@ -86,22 +87,24 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 
 - **Crear un tenant**: `php artisan tenants:create acme "Acme"` crea el tenant con su base de datos y corre sus migraciones. Si falla, no crea nada y termina con un código distinto de cero.
 - **Crear un gerente de un tenant**: `php artisan users:create acme ana@example.com "Ana Pérez" --manager` crea su cuenta y le da el rol de gerente, vigente de inmediato en todos los condominios; por las zonas horarias, la fecha de inicio que se guarda puede ser la del día anterior al local. Pide la contraseña dos veces, sin mostrarla; no se pasa como argumento, y con `--no-interaction` el comando falla. El correo va en minúsculas. Falla sin crear nada si el tenant no existe o ya tiene un usuario con ese correo.
-- **Tenant de demostración**: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'` crea el tenant `demo` con dos sites, sus departments y un gerente, `manager@example.com` con la contraseña `password`. Volver a correrlo crea lo que falte y no cambia lo que ya existe. En producción se niega y no crea nada. Si ya tenías un tenant `demo`, corre antes `php artisan tenants:migrate`.
+- **Tenant de demostración**: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'` crea el tenant `demo` con dos sites, sus departments y tres usuarios, todos con la contraseña `password`: `manager@example.com`, gerente; `committee@example.com`, del comité de Los Olivos, y `owner@example.com`, propietario de la unidad `A-101` de Los Olivos. Volver a correrlo crea lo que falte y no cambia lo que ya existe. En producción se niega y no crea nada. Si ya tenías un tenant `demo`, corre antes `php artisan tenants:migrate`.
 - **Id del tenant**: minúsculas, dígitos y guiones, sin empezar con guion; no puede ser `0`. El nombre de su base de datos no puede pasar de 63 caracteres, el límite de PostgreSQL, así que quedan 44 para el id.
 - **Rutas de un tenant**: las de la API van bajo `api/tenants/{tenant}` con el grupo de middleware `tenant.api`, definido en `bootstrap/app.php`: usa la base del tenant y exige un token de un usuario de ese tenant. Sin un token válido en el tenant responde 401; si el usuario es de otro tenant, 403. Una prueba falla si una ruta de la API no usa el grupo.
 - **Páginas de un tenant**: las del navegador van bajo `tenants/{tenant}` con `IdentifyTenant` y el grupo `web`, que ata la sesión a su tenant: al pasar a otro, la sesión se descarta. No llevan token.
 - **Migraciones de un tenant**: van en `app/<Módulo>/Database/Migrations/Tenant/` y corren al crear el tenant; `php artisan tenants:migrate` las corre en los que ya existen. Las de la base central van en `app/<Módulo>/Database/Migrations/`.
 - **Tablas de un tenant**: llevan `tenant_id` con el id del tenant como valor por defecto (`tenant('id')` en la migración), así que el código no lo escribe. Sus llaves únicas y foráneas empiezan por él: una tabla de un site referencia `(tenant_id, site_id)` y una de un department, `(tenant_id, site_id, department_id)`. Una columna que nombra a un usuario referencia `users` con `(tenant_id, <columna>)` y `restrictOnDelete`: un usuario que figura en un registro no se puede borrar. Una prueba de `app/Auth/` lo exige en las tablas de todos los módulos.
-- **Tablas de Passport**: las `oauth_*` son las del paquete y no llevan `tenant_id`. No corras `passport:install` ni `install:api --passport`: crean esas tablas en la base central. Los comandos del paquete que usan esas tablas se corren por tenant, como `php artisan tenants:run passport:purge`. Las vigencias de los tokens están en `config/passport.php`.
+- **Tablas de Passport**: las `oauth_*` son las del paquete y no llevan `tenant_id`. No corras `passport:install` ni `install:api --passport`: crean esas tablas en la base central. Los comandos del paquete que usan esas tablas se corren por tenant, como `php artisan tenants:run passport:purge`, que está programado una vez por día y borra los tokens revocados y los que vencieron hace más de 7 días; un token de acceso se conserva mientras su refresh token siga vigente. Las vigencias de los tokens están en `config/passport.php`.
 - **Login y tokens**: el portal envía el navegador a `/tenants/{tenant}/oauth/authorize` con un `code_challenge` (`S256`). Si la persona no tiene sesión, pasa por `/tenants/{tenant}/login` y vuelve al portal con un código, que el portal cambia en `/tenants/{tenant}/oauth/token` por un token de acceso y uno de refresh. Cada refresh se usa una vez y entrega un par nuevo. No hay otra forma de obtener un token.
 - **Sesión del login**: es aparte de los tokens. Mientras dura, pedir otro código no pide la contraseña; con `prompt=login` en `/oauth/authorize` se pide siempre. `POST /tenants/{tenant}/logout`, el botón de la página de login, la termina y no revoca los tokens.
+- **Cerrar sesión en el portal**: `POST /api/tenants/{tenant}/auth/logout` revoca el token de acceso de la petición y su refresh token; los de otros dispositivos siguen valiendo. Un 401 no revoca nada: si el token de acceso venció, su refresh token sigue sirviendo, así que el portal primero lo usa para obtener un par nuevo y después cierra sesión con el token de acceso nuevo. No termina la sesión del login: para que la próxima entrada pida la contraseña, el portal usa `prompt=login`.
+- **Usuario del token**: `GET /api/tenants/{tenant}/auth/me` devuelve el usuario, su persona del padrón y sus roles vigentes, para que el portal sepa qué mostrar. Lo que puede leer en un condominio lo decide `SiteAccess`, no esta respuesta.
 - **Intentos de login**: 5 por minuto para una cuenta desde una dirección, y 30 por minuto desde una dirección.
 - **Caché**: es compartida. Una clave con datos de un tenant debe incluir su id.
-- **Pruebas**: una prueba que crea tenants usa `Tests\Concerns\InteractsWithTenants` en lugar de `RefreshDatabase`, porque PostgreSQL no crea una base de datos dentro de una transacción. Si llama a la API de un tenant, usa también `Tests\Concerns\UsesPassportKeys` y entra con `Tests\Support\TenantUser::actingAs($tenant)`, que crea un usuario en ese tenant.
+- **Pruebas**: una prueba que crea tenants usa `Tests\Concerns\InteractsWithTenants` en lugar de `RefreshDatabase`, porque PostgreSQL no crea una base de datos dentro de una transacción. Si llama a la API de un tenant, usa también `Tests\Concerns\UsesPassportKeys` y entra con `Tests\Support\TenantUser::actingAs($tenant)`, que crea un usuario sin ningún rol en ese tenant, o con `TenantUser::actingAsManager($tenant)`, que crea un gerente.
 
 ## Acceso a un condominio
 
-Qué puede leer un usuario en un condominio sale del padrón. Lo resuelve `App\Registry\Access\SiteAccess` con los roles y las unidades vigentes ese día, el primero y el último incluidos. El día es el de la zona horaria del condominio (`REG_condominiums.timezone`), o el de la aplicación si el site no tiene fila en esa tabla. Los niveles se suman. Ninguna ruta lo usa todavía.
+Qué puede hacer un usuario en un condominio sale del padrón. Lo resuelve `App\Registry\Access\SiteAccess` con los roles y las unidades vigentes ese día, el primero y el último incluidos. El día es el de la zona horaria del condominio (`REG_condominiums.timezone`), o el de la aplicación si el site no tiene fila en esa tabla. Los niveles se suman.
 
 | Quién | De dónde sale | Qué lee |
 | --- | --- | --- |
@@ -110,8 +113,20 @@ Qué puede leer un usuario en un condominio sale del padrón. Lo resuelve `App\R
 | Personal (`staff`) | `REG_site_roles` | Entra al condominio, sin ver unidades |
 | Propietario, inquilino, ocupante | `REG_unit_holders`, por su persona en `REG_people` | Solo sus unidades |
 
+Los sites y sus departments responden según esos mismos roles:
+
+| Quién | Sites | Departments |
+| --- | --- | --- |
+| Gerente de la administradora | Lee, crea, edita y borra todos | Lee, crea, edita y borra en todos los sites |
+| Administración de todo el condominio | Lee los suyos | Lee, crea, edita y borra en los suyos |
+| Los demás roles del condominio, incluida la administración de una sola área | Lee los suyos | Lee en los suyos |
+| Propietario, inquilino, ocupante | Lee los suyos | Nada |
+
+Quien no tiene relación con un site no lo ve en el listado, y sus rutas le responden 403.
+
+- **Listar sites**: `SiteAccess::limitSites($user, Site::query())` deja solo los sites a los que el usuario entra.
 - **Listar unidades**: todo listado pasa por `SiteAccess::for($user, $site)->limit(Unit::query())`. Una policy protege un registro; no filtra una lista.
-- **Proteger un registro**: `$user->can('view', $site)` y `$user->can('view', $unit)`.
+- **Proteger un registro**: `$user->can('view', $site)` y `$user->can('view', $unit)`. En una ruta, el atributo `#[Authorize('view', 'site')]` del método del controlador responde 403 antes de validar la petición.
 - **Lo que comparten todos los condominios**: un registro del tenant, como un proveedor, no tiene site. `App\Registry\Access\TenantAccess::for($user)` dice si el usuario es gerente (`isTenantManager`) o si tiene un rol en algún condominio (`holds()`, `seesWholeSite()`).
 - **Permisos de Liquidación**: `BillingServiceProvider` los define y cada ruta de `billing` pide el suyo con el middleware `can`; una prueba falla si una no lo hace. Los proveedores los lee quien ve todas las unidades de algún condominio; los crean el gerente, la administración y el contador; los edita, desactiva y borra solo el gerente.
 - **El usuario debe venir de la base**: uno recién creado en memoria no tiene `tenant_id` hasta releerlo con `refresh()`, y sin él no hay acceso.
@@ -152,7 +167,7 @@ Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/B
   - Una respuesta 204 no lleva cuerpo.
   - Las excepciones en rutas `api/*` salen en el mismo sobre sin que el módulo haga nada: lanza la excepción (`abort(409, '...')`, una validación, un modelo que no existe) y no la captures para darle formato.
   - En el contrato OpenAPI, usa los esquemas `ApiResponse`, `PaginatedResponse` y `ErrorResponse` de `App\Swagger\Swagger\Schemas`.
-- **Contrato OpenAPI**: va en clases `app/<Módulo>/Swagger/*Endpoints.php`, separado de los controladores. Una prueba falla si una ruta `api/*` no está documentada. Una ruta de un tenant lleva además `security: [['oauth2' => []]]` y las respuestas compartidas `Unauthenticated` (401) y `UserOfAnotherTenant` (403), que con el esquema `oauth2` están en `App\Swagger\Swagger\Security`.
+- **Contrato OpenAPI**: va en clases `app/<Módulo>/Swagger/*Endpoints.php`, separado de los controladores. Una prueba falla si una ruta `api/*` no está documentada. Una ruta de un tenant lleva además `security: [['oauth2' => []]]` y las respuestas compartidas `Unauthenticated` (401) y `UserOfAnotherTenant` (403), o `Forbidden` (403) si además exige un rol, que con el esquema `oauth2` están en `App\Swagger\Swagger\Security`.
 
 ## Prefijos de tabla
 

@@ -36,7 +36,8 @@ class LoginController extends Controller
     }
 
     /**
-     * End the session of the login page. The tokens that the portal already has stay valid.
+     * End the session of the login page. The tokens that the portal already has stay valid:
+     * AuthController::logout() revokes them.
      */
     public function destroy(Request $request): RedirectResponse
     {
