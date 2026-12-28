@@ -13,6 +13,7 @@ use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\freezeTime;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
+use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withServerVariables;
 
 uses(InteractsWithTenants::class);
@@ -149,4 +150,30 @@ it('gives the form a token when it discards the session of another tenant', func
     expect(Session::token())->toHaveLength(40)
         ->and(Session::token() === $token)->toBeFalse();
     $response->assertSee('name="_token" value="' . Session::token() . '"', escape: false);
+});
+
+it('opens a central page with the session of a tenant, and keeps the session', function () {
+    // The driver of the application, which writes the user of the guard in each session that it saves.
+    config(['session.driver' => 'database', 'session.connection' => config()->string('database.default')]);
+    $cookie = config()->string('session.cookie');
+
+    // Each request of a browser starts without the session and the guard of the one before.
+    $browse = function (string $path, string $session) use ($cookie) {
+        tenancy()->end();
+        Auth::forgetGuards();
+        Session::forgetDrivers();
+        app()->forgetInstance('auth.driver');
+        app()->forgetInstance('session.store');
+
+        return withCookie($cookie, $session)->get($path);
+    };
+
+    $session = (string) post('/tenants/acme/login', ['email' => 'ana@example.com', 'password' => 'password'])
+        ->assertRedirect('/tenants/acme/login')
+        ->getCookie($cookie)?->getValue();
+
+    $browse('/', $session)->assertOk();
+    assertGuest('web');
+
+    $browse('/tenants/acme/login', $session)->assertOk()->assertSee('ana@example.com');
 });

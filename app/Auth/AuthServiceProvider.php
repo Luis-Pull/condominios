@@ -6,13 +6,16 @@ use App\Auth\Console\Commands\CreateUser;
 use App\Auth\Console\Commands\SyncClients;
 use App\Auth\Http\Middleware\ScopeSessionToTenant;
 use App\Auth\Models\Client;
+use App\Auth\Models\User;
 use App\Tenancy\Http\Middleware\IdentifyTenant;
 use Carbon\CarbonInterval;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -50,6 +53,9 @@ class AuthServiceProvider extends ServiceProvider
         Passport::authorizationView(fn () => abort(400, 'There is no page to approve an application.'));
         Passport::tokensExpireIn(CarbonInterval::minutes(config()->integer('passport.access_token_minutes')));
         Passport::refreshTokensExpireIn(CarbonInterval::days(config()->integer('passport.refresh_token_days')));
+
+        // It replaces the driver `eloquent`, and has no name of its own, because Passport looks for that one.
+        Auth::provider('eloquent', $this->userProvider(...));
 
         RateLimiter::for('login', $this->loginLimits(...));
 
@@ -92,6 +98,14 @@ class AuthServiceProvider extends ServiceProvider
                 ],
             ],
         ]]);
+    }
+
+    /**
+     * @param  array{driver: string, model: class-string<User>}  $config
+     */
+    private function userProvider(Application $app, array $config): TenantUserProvider
+    {
+        return new TenantUserProvider($app->make('hash'), $config['model']);
     }
 
     /**
