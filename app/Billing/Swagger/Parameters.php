@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Billing\Swagger;
+
+use OpenApi\Attributes as OA;
+
+/**
+ * The parameters that the endpoints of the module share. They have a class of their own because
+ * swagger-php takes a schema of the same class as the one of the parameter.
+ */
+#[OA\Parameter(
+    parameter: 'Supplier',
+    name: 'supplier',
+    in: 'path',
+    required: true,
+    description: 'The id of the supplier',
+    schema: new OA\Schema(type: 'integer'),
+    example: 1,
+)]
+final class Parameters {}
