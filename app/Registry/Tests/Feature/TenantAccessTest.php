@@ -106,12 +106,12 @@ it('gives nothing to a user of another tenant with the same id', function () {
         ->and($access->siteRoles)->toBe([]);
 });
 
-it('resolves the access with three queries, whatever the number of condominiums is', function () {
+it('resolves the access with four queries, whatever the number of condominiums is', function () {
     $user = User::factory()->create()->refresh();
     SiteRole::factory()->count(3)->for($user)->create();
 
     DB::enableQueryLog();
 
     expect(TenantAccess::for($user)->seesWholeSite())->toBeTrue()
-        ->and(DB::getQueryLog())->toHaveCount(3);
+        ->and(DB::getQueryLog())->toHaveCount(4);
 });

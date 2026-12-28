@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
  * current day of that condominium, and one of the tenant on the current day of any of them or of the application.
  * SiteAccess defines those days and when a role is in force.
  *
- * It says what to show to the user. What the user may read in a condominium is the answer of SiteAccess.
+ * It says what to show to the user. What the user may do is the answer of SiteAccess in a condominium, and of
+ * TenantAccess in the tenant as a whole.
  */
 final readonly class RolesInForce
 {
