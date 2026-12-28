@@ -1,15 +1,19 @@
 <?php
 
+use App\Auth\Models\User;
 use App\OrgUnits\Database\Seeders\DemoTenantSeeder;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
+use App\Registry\Models\TenantRole;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\InteractsWithTenants;
 
 use function Pest\Laravel\assertDatabaseCount;
 use function Pest\Laravel\travel;
+use function Pest\Laravel\travelTo;
 
 uses(InteractsWithTenants::class);
 
@@ -33,19 +37,35 @@ it('creates a tenant with two sites and their departments', function () {
         ]);
 });
 
+it('creates a manager that can log in, with a role in force in every time zone', function () {
+    travelTo(new DateTimeImmutable('2026-12-28T01:00:00Z'));
+    seedDemoTenant();
+
+    Tenant::query()->sole()->run(function (): void {
+        $role = TenantRole::query()->sole();
+
+        expect($role->role)->toBe(TenantRole::ROLE_MANAGER)
+            ->and($role->user_id)->toBe(User::query()->sole()->id)
+            ->and($role->starts_on->toDateString())->toBe('2026-12-27')
+            ->and(Auth::validate(['email' => 'manager@example.com', 'password' => 'password']))->toBeTrue();
+    });
+});
+
 it('changes nothing when it runs again', function () {
     $rows = fn (): array => [
         DB::table('tenants')->get()->all(),
         Tenant::query()->sole()->run(fn (): array => [
             DB::table('ORG_sites')->orderBy('id')->get()->all(),
             DB::table('ORG_departments')->orderBy('id')->get()->all(),
+            DB::table('users')->get()->all(),
+            DB::table('REG_tenant_roles')->get()->all(),
         ]),
     ];
 
     seedDemoTenant();
     $before = $rows();
 
-    travel(1)->hours();
+    travel(1)->days();
     seedDemoTenant();
 
     expect($rows())->toEqual($before);

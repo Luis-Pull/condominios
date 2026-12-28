@@ -32,6 +32,15 @@ class TenantRole extends Model
     protected $fillable = ['role', 'starts_on', 'ends_on'];
 
     /**
+     * The start date of a role that is in force immediately in every condominium, whatever its time zone: the
+     * earliest current day in the world. It can be the day before the local one.
+     */
+    public static function startDateInForceNow(): string
+    {
+        return today('Etc/GMT+12')->toDateString();
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo

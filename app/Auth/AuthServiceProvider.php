@@ -2,6 +2,7 @@
 
 namespace App\Auth;
 
+use App\Auth\Console\Commands\CreateUser;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Password;
@@ -26,6 +27,8 @@ class AuthServiceProvider extends ServiceProvider
     {
         // The tables of a tenant are not here: tenants:migrate reads them from the paths of config/tenancy.php.
         $this->loadMigrationsFrom(__DIR__ . '/Database/Migrations');
+
+        $this->commands([CreateUser::class]);
 
         Passport::tokensExpireIn(CarbonInterval::minutes(config()->integer('passport.access_token_minutes')));
         Passport::refreshTokensExpireIn(CarbonInterval::days(config()->integer('passport.refresh_token_days')));
