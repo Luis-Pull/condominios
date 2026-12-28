@@ -28,7 +28,7 @@ use OpenApi\Attributes as OA;
         ),
         new OA\Property(
             property: 'parent_unit_id',
-            description: 'The main unit of an accessory one, like the apartment of a parking space.',
+            description: 'The main unit of a parking space or a storage room, like its apartment. Always null for the other types.',
             type: 'integer',
             example: null,
             nullable: true,
@@ -46,7 +46,13 @@ use OpenApi\Attributes as OA;
             maxLength: 255,
             example: 'A-101',
         ),
-        new OA\Property(property: 'type', type: 'string', enum: Unit::TYPES, example: Unit::TYPE_APARTMENT),
+        new OA\Property(
+            property: 'type',
+            description: 'A unit that has a main unit stays a parking space or a storage room, unless the request also sets parent_unit_id to null.',
+            type: 'string',
+            enum: Unit::TYPES,
+            example: Unit::TYPE_APARTMENT,
+        ),
         new OA\Property(property: 'floor', type: 'string', maxLength: 255, example: '1', nullable: true),
         new OA\Property(
             property: 'building_id',
@@ -57,7 +63,7 @@ use OpenApi\Attributes as OA;
         ),
         new OA\Property(
             property: 'parent_unit_id',
-            description: 'The main unit of an accessory one, like a parking space or a storage room: another unit of the same site that has no main unit itself. A unit that is the main one of others cannot have one.',
+            description: 'The main unit of a parking space or a storage room: another unit of the same site that has no main unit itself. A unit of another type, or that is the main one of others, cannot have one.',
             type: 'integer',
             example: null,
             nullable: true,

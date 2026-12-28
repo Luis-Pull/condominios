@@ -54,8 +54,9 @@ class UnitController extends ApiController
     public function destroy(Site $site, Unit $unit): JsonResponse
     {
         $unit->getConnection()->transaction(function () use ($site, $unit): void {
-            // As in UnitRequest::write(): meanwhile, no other request makes it the main unit of a new one.
+            // As in UnitRequest::write(): meanwhile, no other request deletes it or makes it the main unit of a new one.
             Site::query()->lockForUpdate()->findOrFail($site->id);
+            $unit = Unit::query()->findOrFail($unit->id);
 
             abort_if(
                 $unit->isInUse(),

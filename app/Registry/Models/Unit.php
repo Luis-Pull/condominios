@@ -12,8 +12,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\QueryException;
 
 /**
- * A private place of a condominium: an apartment, a parking space, a storage room, a shop. An accessory one,
- * like a parking space, can name its main unit. The database fills in its `tenant_id`.
+ * A private place of a condominium: an apartment, a parking space, a storage room, a shop. Only a parking space or
+ * a storage room can name its main unit. The database fills in its `tenant_id`.
  *
  * @property int $id
  * @property string $tenant_id
@@ -44,6 +44,9 @@ class Unit extends Model
         self::TYPE_COMMERCIAL,
         self::TYPE_OTHER,
     ];
+
+    /** The types of the units that can have a main unit. */
+    public const array ACCESSORY_TYPES = [self::TYPE_PARKING, self::TYPE_STORAGE];
 
     public const string STATUS_ACTIVE = 'active';
 

@@ -12,7 +12,8 @@ use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\Unique;
 
 /**
- * Creates or updates a unit. An update changes only the fields that it brings.
+ * Creates or updates a unit. An update changes only the fields that it brings. Only a parking space or a storage room
+ * has a main unit, with the type and the main unit that the unit would have after the request.
  */
 class UnitRequest extends FormRequest
 {
@@ -39,12 +40,20 @@ class UnitRequest extends FormRequest
         }
 
         return [
-            'code'           => [...$presence, 'string', 'max:255', $uniqueCode],
-            'type'           => [...$presence, 'in:' . implode(',', Unit::TYPES)],
+            'code' => [...$presence, 'string', 'max:255', $uniqueCode],
+            'type' => [...$presence, 'in:' . implode(',', Unit::TYPES), function (string $attribute, mixed $value, Closure $fail) use ($unit): void {
+                if ($unit?->parent_unit_id !== null && ! $this->has('parent_unit_id') && ! in_array($value, Unit::ACCESSORY_TYPES, true)) {
+                    $fail('A unit that has a main unit must be a parking space or a storage room.');
+                }
+            }],
             'floor'          => ['sometimes', 'nullable', 'string', 'max:255'],
             'status'         => ['sometimes', 'required', 'in:' . implode(',', Unit::STATUSES)],
             'building_id'    => ['sometimes', 'nullable', 'integer', Rule::exists('REG_buildings', 'id')->where('site_id', $site->id)],
             'parent_unit_id' => ['sometimes', 'nullable', 'integer', $mainUnit, function (string $attribute, mixed $value, Closure $fail) use ($unit): void {
+                if (! in_array($this->input('type', $unit?->type), Unit::ACCESSORY_TYPES, true)) {
+                    $fail('Only a parking space or a storage room can have a main unit.');
+                }
+
                 if ($unit?->accessoryUnits()->exists()) {
                     $fail('A unit that is the main one of others cannot have a main unit.');
                 }
@@ -53,13 +62,19 @@ class UnitRequest extends FormRequest
     }
 
     /**
-     * Save the unit with the fields of the request. The database does not check the rules of the main unit, so they
-     * run again once no other request can write a unit of the condominium, or delete the building.
+     * Save the unit with the fields of the request. The database does not check the rules of the main unit, so the unit
+     * is read and they run again once no other request can write a unit of the condominium, or delete the building.
      */
     public function write(Unit $unit, Site $site): void
     {
         $unit->getConnection()->transaction(function () use ($unit, $site): void {
             Site::query()->lockForUpdate()->findOrFail($site->id);
+
+            if ($unit->exists) {
+                Unit::query()->findOrFail($unit->id);
+                $unit->refresh();
+            }
+
             Building::query()->whereKey($this->validated('building_id'))->sharedLock()->first();
             $this->getValidatorInstance()->validate();
 

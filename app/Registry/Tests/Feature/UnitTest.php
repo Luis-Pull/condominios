@@ -18,6 +18,7 @@ use App\Registry\Models\UnitHolder;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\InteractsWithTenants;
 use Tests\Concerns\UsesPassportKeys;
@@ -29,6 +30,7 @@ use function Pest\Laravel\assertNotSoftDeleted;
 use function Pest\Laravel\assertSoftDeleted;
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\json;
 use function Pest\Laravel\patchJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
@@ -209,10 +211,10 @@ it('creates an active unit in the condominium of the path', function () {
     assertDatabaseHas('REG_units', ['id' => $id, 'tenant_id' => 'acme', 'site_id' => $site->id, 'code' => 'A-101']);
 });
 
-it('creates a unit with every field, of each type', function (string $type) {
+it('creates a unit with every field, of each type', function (string $type, bool $hasMainUnit) {
     $site = siteWithRole();
     $tower = Building::factory()->for($site)->create(['name' => 'Torre A']);
-    $main = Unit::factory()->for($site)->create();
+    $main = $hasMainUnit ? Unit::factory()->for($site)->create() : null;
 
     // A form sends the ids as text.
     $response = postJson(unitsUrl($site), [
@@ -221,7 +223,7 @@ it('creates a unit with every field, of each type', function (string $type) {
         'floor'          => 'PB',
         'status'         => 'inactive',
         'building_id'    => (string) $tower->id,
-        'parent_unit_id' => (string) $main->id,
+        'parent_unit_id' => (string) $main?->id,
     ])->assertCreated();
 
     $response->assertJsonPath('data', [
@@ -231,9 +233,50 @@ it('creates a unit with every field, of each type', function (string $type) {
         'floor'          => 'PB',
         'status'         => 'inactive',
         'building'       => ['id' => $tower->id, 'name' => 'Torre A'],
-        'parent_unit_id' => $main->id,
+        'parent_unit_id' => $main?->id,
     ]);
-})->with(Unit::TYPES);
+})->with([
+    'apartment'  => ['apartment', false],
+    'parking'    => ['parking', true],
+    'storage'    => ['storage', true],
+    'commercial' => ['commercial', false],
+    'other'      => ['other', false],
+]);
+
+it('returns 422 when a unit that is not a parking or a storage would have a main unit', function (string $type) {
+    $site = siteWithRole();
+    $main = Unit::factory()->for($site)->create();
+    $unit = Unit::factory()->for($site)->create(['type' => $type]);
+    $parking = Unit::factory()->for($site)->for($main, 'parentUnit')->create(['type' => Unit::TYPE_PARKING]);
+    $error = ['parent_unit_id' => 'Only a parking space or a storage room can have a main unit.'];
+
+    postJson(unitsUrl($site), ['code' => 'X-01', 'type' => $type, 'parent_unit_id' => $main->id])
+        ->assertUnprocessable()->assertJsonValidationErrors($error);
+    patchJson(unitsUrl($site, $unit), ['parent_unit_id' => $main->id])
+        ->assertUnprocessable()->assertJsonValidationErrors($error);
+    patchJson(unitsUrl($site, $parking), ['type' => $type, 'parent_unit_id' => $main->id])
+        ->assertUnprocessable()->assertJsonValidationErrors($error);
+    patchJson(unitsUrl($site, $parking), ['type' => $type])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['type' => 'A unit that has a main unit must be a parking space or a storage room.']);
+
+    assertDatabaseCount('REG_units', 3);
+    assertDatabaseHas('REG_units', ['id' => $unit->id, 'type' => $type, 'parent_unit_id' => null]);
+    assertDatabaseHas('REG_units', ['id' => $parking->id, 'type' => 'parking', 'parent_unit_id' => $main->id]);
+})->with(['apartment', 'commercial', 'other']);
+
+it('changes the type and the main unit of a unit together', function () {
+    $site = siteWithRole();
+    $main = Unit::factory()->for($site)->create();
+    $unit = Unit::factory()->for($site)->create();
+
+    patchJson(unitsUrl($site, $unit), ['type' => 'parking', 'parent_unit_id' => $main->id])
+        ->assertOk()->assertJsonPath('data.type', 'parking')->assertJsonPath('data.parent_unit_id', $main->id);
+    patchJson(unitsUrl($site, $unit), ['type' => 'storage'])
+        ->assertOk()->assertJsonPath('data.type', 'storage')->assertJsonPath('data.parent_unit_id', $main->id);
+    patchJson(unitsUrl($site, $unit), ['type' => 'apartment', 'parent_unit_id' => null])
+        ->assertOk()->assertJsonPath('data.type', 'apartment')->assertJsonPath('data.parent_unit_id', null);
+});
 
 it('returns 422 and creates nothing when a field of a unit is not valid', function (array $fields, string $field) {
     postJson(unitsUrl(siteWithRole()), [...['code' => 'A-101', 'type' => 'apartment'], ...$fields])
@@ -256,8 +299,8 @@ it('returns 422 and creates nothing when a field of a unit is not valid', functi
     'building that is a list'     => [['building_id' => [1]], 'building_id'],
     'unknown building'            => [['building_id' => 999], 'building_id'],
     'building too long to be one' => [['building_id' => '99999999999999999999'], 'building_id'],
-    'main unit that is not an id' => [['parent_unit_id' => 'A-101'], 'parent_unit_id'],
-    'unknown main unit'           => [['parent_unit_id' => 999], 'parent_unit_id'],
+    'main unit that is not an id' => [['type' => 'parking', 'parent_unit_id' => 'A-101'], 'parent_unit_id'],
+    'unknown main unit'           => [['type' => 'parking', 'parent_unit_id' => 999], 'parent_unit_id'],
 ]);
 
 it('requires a code and a type only to create a unit', function () {
@@ -288,7 +331,7 @@ it('returns 422 only when another unit of the same condominium has the code, eve
 
 it('returns 422 for a building or a main unit that cannot be the one of the unit', function (string $field, Closure $id) {
     $site = siteWithRole();
-    $unit = Unit::factory()->for($site)->create();
+    $unit = Unit::factory()->for($site)->create(['type' => Unit::TYPE_PARKING]);
     $fields = [$field => $id($site, $unit)];
 
     patchJson(unitsUrl($site, $unit), $fields)->assertUnprocessable()->assertJsonValidationErrors($field);
@@ -310,7 +353,7 @@ it('returns 422 for a building or a main unit that cannot be the one of the unit
 
 it('returns 422 when the main unit of others is given a main unit', function () {
     $site = siteWithRole();
-    [$main, $other] = Unit::factory()->count(2)->for($site)->create();
+    [$main, $other] = Unit::factory()->count(2)->for($site)->create(['type' => Unit::TYPE_STORAGE]);
     $parking = Unit::factory()->for($site)->for($main, 'parentUnit')->create();
 
     patchJson(unitsUrl($site, $main), ['parent_unit_id' => $other->id])
@@ -340,6 +383,46 @@ it('validates again what another request changes before the unit is written', fu
     'deletes the main unit'         => [fn (Site $site, Building $tower, Unit $main) => $main->delete(), 'parent_unit_id'],
     'makes the main unit accessory' => [fn (Site $site, Building $tower, Unit $main, Unit $other) => $main->update(['parent_unit_id' => $other->id]), 'parent_unit_id'],
 ]);
+
+it('saves the fields of an update over what another request saved meanwhile', function () {
+    $site = siteWithRole();
+    $unit = Unit::factory()->for($site)->create(['code' => 'A-101', 'floor' => '1']);
+    afterUnitValidation(fn () => Unit::query()->findOrFail($unit->id)->update(['status' => 'inactive', 'floor' => '2']));
+
+    patchJson(unitsUrl($site, $unit), ['status' => 'active'])
+        ->assertOk()
+        ->assertJsonPath('data.status', 'active')
+        ->assertJsonPath('data.floor', '2');
+
+    assertDatabaseHas('REG_units', ['id' => $unit->id, 'status' => 'active', 'floor' => '2']);
+});
+
+it('checks the main unit of an update with the unit that another request saved meanwhile', function (bool $changesType) {
+    $site = siteWithRole();
+    $main = Unit::factory()->for($site)->create();
+    $unit = Unit::factory()->for($site)->create(['type' => Unit::TYPE_PARKING]);
+    $type = ['type' => 'apartment'];
+    $mainUnit = ['parent_unit_id' => $main->id];
+    [$meanwhile, $fields, $field] = $changesType ? [$type, $mainUnit, 'parent_unit_id'] : [$mainUnit, $type, 'type'];
+    afterUnitValidation(fn () => Unit::query()->findOrFail($unit->id)->update($meanwhile));
+
+    patchJson(unitsUrl($site, $unit), $fields)->assertUnprocessable()->assertJsonValidationErrors($field);
+
+    assertDatabaseHas('REG_units', ['id' => $unit->id, 'type' => 'parking', 'parent_unit_id' => null, ...$meanwhile]);
+})->with(['changes the type' => true, 'sets a main unit' => false]);
+
+it('returns 404 when another request deletes the unit before it is updated or deleted', function (string $method) {
+    $site = siteWithRole();
+    $unit = Unit::factory()->for($site)->create(['floor' => '1']);
+    // The route already found the unit when its permission is checked.
+    Gate::after(function () use ($unit): void {
+        $unit->delete();
+    });
+
+    json($method, unitsUrl($site, $unit), ['floor' => '2'])->assertNotFound();
+
+    assertSoftDeleted('REG_units', ['id' => $unit->id, 'floor' => '1']);
+})->with(['PUT', 'PATCH', 'DELETE']);
 
 it('returns 404 when another request deletes the condominium while a unit is created', function () {
     TenantRole::factory()->for(unitsUser())->create();
