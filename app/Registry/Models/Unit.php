@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\QueryException;
 
 /**
  * A private place of a condominium: an apartment, a parking space, a storage room, a shop. An accessory one,
@@ -36,16 +37,28 @@ class Unit extends Model
 
     public const string TYPE_OTHER = 'other';
 
+    public const array TYPES = [
+        self::TYPE_APARTMENT,
+        self::TYPE_PARKING,
+        self::TYPE_STORAGE,
+        self::TYPE_COMMERCIAL,
+        self::TYPE_OTHER,
+    ];
+
     public const string STATUS_ACTIVE = 'active';
 
     public const string STATUS_INACTIVE = 'inactive';
+
+    public const array STATUSES = [self::STATUS_ACTIVE, self::STATUS_INACTIVE];
 
     /** @use HasFactory<UnitFactory> */
     use HasFactory, SoftDeletes;
 
     protected $table = 'REG_units';
 
-    protected $fillable = ['code', 'type', 'floor', 'status'];
+    protected $fillable = ['building_id', 'parent_unit_id', 'code', 'type', 'floor', 'status'];
+
+    protected $attributes = ['status' => self::STATUS_ACTIVE];
 
     /**
      * @return BelongsTo<Site, $this>
@@ -85,6 +98,43 @@ class Unit extends Model
     public function holders(): HasMany
     {
         return $this->hasMany(UnitHolder::class);
+    }
+
+    /**
+     * Whether a record of any module names the unit, like a holder, a statement or an accessory unit. The soft delete
+     * does not ask the foreign keys, so this asks them with a real one that is always undone. An accessory unit that
+     * is deleted does not count.
+     */
+    public function isInUse(): bool
+    {
+        $connection = $this->getConnection();
+        $connection->beginTransaction();
+
+        try {
+            $this->accessoryUnits()->onlyTrashed()->update(['parent_unit_id' => null]);
+            self::query()->whereKey($this->id)->forceDelete();
+
+            return false;
+        } catch (QueryException $exception) {
+            if (in_array($exception->getCode(), ['23000', '23001', '23503'], true)) {
+                return true;
+            }
+
+            throw $exception;
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'building_id'    => 'integer',
+            'parent_unit_id' => 'integer',
+        ];
     }
 
     protected static function newFactory(): UnitFactory
