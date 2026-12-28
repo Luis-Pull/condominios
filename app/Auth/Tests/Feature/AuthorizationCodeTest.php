@@ -172,6 +172,19 @@ it('does not give a code of a tenant to a session of another tenant', function (
     get(authorizeUrl('acme'))->assertRedirect('/tenants/acme/login');
 });
 
+it('sends a session of another tenant to the login, in a page that requires a user', function () {
+    Route::middleware([IdentifyTenant::class, 'web', 'auth:web'])
+        ->get('tenants/{tenant}/test-page', fn (Request $request): string => (string) $request->user()?->email);
+    logIn('acme', 'ana@example.com');
+
+    startNewProcess();
+    get('/tenants/acme/test-page')->assertOk()->assertContent('ana@example.com');
+
+    // Ben has in globex the id of Ana.
+    startNewProcess();
+    get('/tenants/globex/test-page')->assertRedirect('/tenants/globex/login');
+});
+
 it('rejects in a tenant the code and the refresh token of another tenant', function () {
     $code = codeFor('acme', 'ana@example.com');
 

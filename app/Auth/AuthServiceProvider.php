@@ -11,6 +11,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -52,7 +53,9 @@ class AuthServiceProvider extends ServiceProvider
         RateLimiter::for('login', $this->loginLimits(...));
 
         // In a group, and not in the routes of this module, so the page of another module has it too.
-        $this->app->make(Kernel::class)->appendMiddlewareToGroup('web', ScopeSessionToTenant::class);
+        $kernel = $this->app->make(Kernel::class);
+        $kernel->appendMiddlewareToGroup('web', ScopeSessionToTenant::class);
+        $kernel->addToMiddlewarePriorityAfter(StartSession::class, ScopeSessionToTenant::class);
 
         if (! $this->app->routesAreCached()) {
             Route::middleware(IdentifyTenant::class)
