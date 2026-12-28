@@ -25,6 +25,7 @@ final class FeatureEndpoints
         path: '/api/tenants/{tenant}/features',
         summary: 'The features of the tenant, of a site or of a department, by name',
         tags: ['Features'],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(
@@ -51,6 +52,8 @@ final class FeatureEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, it has no such site, or the site has no such department',

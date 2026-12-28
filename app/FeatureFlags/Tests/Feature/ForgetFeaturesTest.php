@@ -7,10 +7,12 @@ use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Concerns\UsesPassportKeys;
+use Tests\Support\TenantUser;
 
 use function Pest\Laravel\deleteJson;
 
-uses(InteractsWithTenants::class);
+uses(InteractsWithTenants::class, UsesPassportKeys::class);
 
 beforeEach(function () {
     Feature::define('reservations', fn (FeatureScope $scope): mixed => $scope->inherited('reservations'));
@@ -58,6 +60,8 @@ it('forgets the features of a deleted tenant and of its levels, and of no other 
 });
 
 it('forgets the features of a deleted department, and then the ones of its site', function () {
+    TenantUser::actingAs(Tenant::query()->findOrFail('acme'));
+
     deleteJson('/api/tenants/acme/org-units/sites/1/departments/1')->assertNoContent();
 
     $others = ['tenant:acme|site:2', 'tenant:acme|site:2|department:2', 'tenant:acme|site:12', 'tenant:acme-2', 'tenant:acme-2|site:1', 'tenant:acme-2|site:1|department:1'];
@@ -72,6 +76,8 @@ it('forgets the features of a deleted department, and then the ones of its site'
 });
 
 it('keeps the features of a site that is in use and cannot be deleted', function () {
+    TenantUser::actingAs(Tenant::query()->findOrFail('acme'));
+
     deleteJson('/api/tenants/acme/org-units/sites/1')->assertConflict();
 
     expect(levelsWithFeatures())->toHaveCount(9);

@@ -22,6 +22,7 @@ final class TenantEndpoints
         path: '/api/tenants/{tenant}',
         summary: 'The tenant of the path',
         tags: ['Tenants'],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
         ],
@@ -44,6 +45,8 @@ final class TenantEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist',

@@ -8,11 +8,13 @@ use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\File;
 use Laravel\Pennant\Feature;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Concerns\UsesPassportKeys;
+use Tests\Support\TenantUser;
 
 use function Pest\Laravel\assertDatabaseCount;
 use function Pest\Laravel\getJson;
 
-uses(InteractsWithTenants::class);
+uses(InteractsWithTenants::class, UsesPassportKeys::class);
 
 const FEATURES = '/api/tenants/acme/features';
 
@@ -20,7 +22,9 @@ beforeEach(function () {
     Feature::define('reservations', fn (FeatureScope $scope): mixed => $scope->inherited('reservations'));
 
     // The tenant has the site 1 with the department 1, and the site 2 with the department 2.
-    Tenant::factory()->create(['id' => 'acme'])->run(fn () => Department::factory()->count(2)->create());
+    $tenant = Tenant::factory()->create(['id' => 'acme']);
+    $tenant->run(fn () => Department::factory()->count(2)->create());
+    TenantUser::actingAs($tenant);
 });
 
 it('lists the features by name, with their value', function () {
@@ -38,21 +42,25 @@ it('lists the features by name, with their value', function () {
 });
 
 it('lists the features of the most specific level that the query names', function () {
-    Tenant::factory()->create(['id' => 'globex'])->run(fn () => Department::factory()->create());
+    $globex = Tenant::factory()->create(['id' => 'globex']);
+    $globex->run(fn () => Department::factory()->create());
     app(FeatureWriter::class)->set('reservations', new FeatureScope('acme', 1), true);
     app(FeatureWriter::class)->set('reservations', new FeatureScope('acme', 2, 2), true);
 
+    $isActive = fn (string $url): bool => getJson($url)->assertOk()->json('data.0.active') === true;
     $active = array_filter([
-        'tenant'               => FEATURES,
-        'site 1'               => FEATURES . '?site=1',
-        'department 1'         => FEATURES . '?site=1&department=1',
-        'site 2'               => FEATURES . '?site=2',
-        'department 2'         => FEATURES . '?site=2&department=2',
-        'other tenant'         => '/api/tenants/globex/features',
-        'site of other tenant' => '/api/tenants/globex/features?site=1',
-    ], fn (string $url): bool => getJson($url)->assertOk()->json('data.0.active') === true);
+        'tenant'       => FEATURES,
+        'site 1'       => FEATURES . '?site=1',
+        'department 1' => FEATURES . '?site=1&department=1',
+        'site 2'       => FEATURES . '?site=2',
+        'department 2' => FEATURES . '?site=2&department=2',
+    ], $isActive);
 
-    expect(array_keys($active))->toBe(['site 1', 'department 1', 'department 2']);
+    TenantUser::actingAs($globex);
+    $activeInGlobex = array_filter(['/api/tenants/globex/features', '/api/tenants/globex/features?site=1'], $isActive);
+
+    expect(array_keys($active))->toBe(['site 1', 'department 1', 'department 2'])
+        ->and($activeInGlobex)->toBe([]);
 });
 
 it('lists the feature classes of the modules', function () {

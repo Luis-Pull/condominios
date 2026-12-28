@@ -38,7 +38,7 @@ class TenancyServiceProvider extends ServiceProvider
         $kernel->prependToMiddlewarePriority(IdentifyTenant::class);
 
         if (! $this->app->routesAreCached()) {
-            Route::middleware(['api', IdentifyTenant::class])
+            Route::middleware('tenant.api')
                 ->prefix('api/tenants/{tenant}')
                 ->name('tenants.')
                 ->group(__DIR__ . '/routes/api.php');

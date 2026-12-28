@@ -1,7 +1,6 @@
 <?php
 
 use App\Auth\Models\User;
-use App\Tenancy\Http\Middleware\IdentifyTenant;
 use App\Tenancy\Models\Tenant;
 use Carbon\CarbonInterval;
 use Illuminate\Http\Request;
@@ -41,7 +40,7 @@ it('issues short tokens and does not offer the grant of devices', function () {
 });
 
 it('accepts a token only in the tenant that issued it', function () {
-    Route::middleware(['api', IdentifyTenant::class, 'auth:api'])
+    Route::middleware('tenant.api')
         ->get('api/tenants/{tenant}/test-user', fn (Request $request): array => ['email' => $request->user()?->email]);
 
     // Both users have the id 1, each one in its own database.

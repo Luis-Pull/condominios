@@ -7,7 +7,6 @@ use App\FeatureFlags\Console\Commands\DeactivateFeature;
 use App\FeatureFlags\Listeners\ForgetFeatures;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
-use App\Tenancy\Http\Middleware\IdentifyTenant;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -28,7 +27,7 @@ class FeatureFlagsServiceProvider extends ServiceProvider
         $this->commands([ActivateFeature::class, DeactivateFeature::class]);
 
         if (! $this->app->routesAreCached()) {
-            Route::middleware(['api', IdentifyTenant::class])
+            Route::middleware('tenant.api')
                 ->prefix('api/tenants/{tenant}/features')
                 ->name('tenants.features.')
                 ->group(__DIR__ . '/routes/api.php');

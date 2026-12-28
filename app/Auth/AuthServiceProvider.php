@@ -37,8 +37,6 @@ class AuthServiceProvider extends ServiceProvider
         // routes/web.php has the two that are used, inside a tenant.
         Passport::ignoreRoutes();
         Passport::$deviceCodeGrantEnabled = false;
-
-        $this->documentSecurityScheme();
     }
 
     public function boot(): void
@@ -72,32 +70,6 @@ class AuthServiceProvider extends ServiceProvider
         }
 
         Event::listen([TenancyBootstrapped::class, RevertedToCentralContext::class], $this->forgetPasswordBroker(...));
-    }
-
-    /**
-     * Add to the documentation of the API how the portal gets a token, as the scheme `oauth2`.
-     *
-     * It is in the configuration of L5-Swagger, and not in an attribute, because the attribute of a scheme that
-     * no endpoint uses is left out of the documentation.
-     */
-    private function documentSecurityScheme(): void
-    {
-        config(['l5-swagger.defaults.securityDefinitions.securitySchemes.oauth2' => [
-            'type'        => 'oauth2',
-            'description' => 'Authorization code grant with PKCE (`code_challenge_method=S256`), for a public client '
-                . 'without a secret. The person logs in at `/tenants/{tenant}/login` and returns to the `redirect_uri` with a '
-                . 'code, which is exchanged for an access token and a refresh token. Each use of a refresh token replaces it. '
-                . 'A token is valid only in the tenant that issued it. In the URLs, `{tenant}` is the id of the tenant.',
-            'flows' => [
-                'authorizationCode' => [
-                    'authorizationUrl' => '/tenants/{tenant}/oauth/authorize',
-                    'tokenUrl'         => '/tenants/{tenant}/oauth/token',
-                    'refreshUrl'       => '/tenants/{tenant}/oauth/token',
-                    // An object, which the standard asks for: an empty array would be a list.
-                    'scopes' => (object) [],
-                ],
-            ],
-        ]]);
     }
 
     /**

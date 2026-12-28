@@ -6,6 +6,8 @@ use App\Registry\Models\SiteRole;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Concerns\UsesPassportKeys;
+use Tests\Support\TenantUser;
 
 use function Pest\Laravel\assertDatabaseHas;
 use function Pest\Laravel\assertModelExists;
@@ -16,11 +18,12 @@ use function Pest\Laravel\patchJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
 
-uses(InteractsWithTenants::class);
+uses(InteractsWithTenants::class, UsesPassportKeys::class);
 
 beforeEach(function () {
     // The records of a test are created in this tenant, and a request to it leaves it as the current one.
-    tenancy()->initialize(Tenant::factory()->create(['id' => 'acme']));
+    tenancy()->initialize($tenant = Tenant::factory()->create(['id' => 'acme']));
+    TenantUser::actingAs($tenant);
 });
 
 function departmentsUrl(Site $site): string

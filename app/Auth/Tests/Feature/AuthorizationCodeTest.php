@@ -31,7 +31,7 @@ beforeEach(function () {
         Tenant::factory()->create(['id' => $id])->run(fn () => User::factory()->create(['email' => $email]));
     }
 
-    Route::middleware(['api', IdentifyTenant::class, 'auth:api'])
+    Route::middleware('tenant.api')
         ->get('api/tenants/{tenant}/test-user', fn (Request $request): array => ['email' => $request->user()?->email]);
 });
 
