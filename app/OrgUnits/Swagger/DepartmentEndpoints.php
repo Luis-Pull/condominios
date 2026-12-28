@@ -21,7 +21,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments',
         summary: 'The departments of the site, by name',
         tags: ['Departments'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -59,7 +59,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments',
         summary: 'Create a department',
         tags: ['Departments'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -99,7 +99,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments/{department}',
         summary: 'A department',
         tags: ['Departments'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -131,7 +131,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments/{department}',
         summary: 'Change the fields of a department that the request brings',
         tags: ['Departments'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -167,7 +167,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments/{department}',
         summary: 'Change the fields of a department that the request brings',
         tags: ['Departments'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -205,7 +205,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments/{department}',
         summary: 'Delete a department',
         tags: ['Departments'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),

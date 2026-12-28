@@ -3,6 +3,7 @@
 /*
 | The tables of billing in PostgreSQL, as the catalog describes them for the tenant `t1`. They come from
 | the DDL of the adopted design of the database, not from the migrations: a difference is a defect of a migration.
+| The design left the references to `users` without a key until the authentication was decided: here they have it.
 */
 
 return [
@@ -88,10 +89,13 @@ return [
             'updated_at'       => 'timestamp(0) without time zone',
         ],
         'constraints' => [
-            'BIL_periods_key_unique'      => 'UNIQUE (tenant_id, site_id, year, month)',
-            'BIL_periods_pkey'            => 'PRIMARY KEY (id)',
-            'BIL_periods_scope_unique'    => 'UNIQUE (tenant_id, site_id, id)',
-            'BIL_periods_site_id_foreign' => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
+            'BIL_periods_approved_by_foreign' => 'FOREIGN KEY (tenant_id, approved_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
+            'BIL_periods_closed_by_foreign'   => 'FOREIGN KEY (tenant_id, closed_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
+            'BIL_periods_issued_by_foreign'   => 'FOREIGN KEY (tenant_id, issued_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
+            'BIL_periods_key_unique'          => 'UNIQUE (tenant_id, site_id, year, month)',
+            'BIL_periods_pkey'                => 'PRIMARY KEY (id)',
+            'BIL_periods_scope_unique'        => 'UNIQUE (tenant_id, site_id, id)',
+            'BIL_periods_site_id_foreign'     => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
         ],
         'indexes' => [],
     ],
@@ -108,10 +112,11 @@ return [
             'updated_at'  => 'timestamp(0) without time zone',
         ],
         'constraints' => [
-            'BIL_budgets_key_unique'      => 'UNIQUE (tenant_id, site_id, year)',
-            'BIL_budgets_pkey'            => 'PRIMARY KEY (id)',
-            'BIL_budgets_scope_unique'    => 'UNIQUE (tenant_id, site_id, id)',
-            'BIL_budgets_site_id_foreign' => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
+            'BIL_budgets_approved_by_foreign' => 'FOREIGN KEY (tenant_id, approved_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
+            'BIL_budgets_key_unique'          => 'UNIQUE (tenant_id, site_id, year)',
+            'BIL_budgets_pkey'                => 'PRIMARY KEY (id)',
+            'BIL_budgets_scope_unique'        => 'UNIQUE (tenant_id, site_id, id)',
+            'BIL_budgets_site_id_foreign'     => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
         ],
         'indexes' => [],
     ],
@@ -206,6 +211,7 @@ return [
             'deleted_at'            => 'timestamp(0) without time zone',
         ],
         'constraints' => [
+            'BIL_expenses_created_by_foreign'          => 'FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'BIL_expenses_expense_category_id_foreign' => 'FOREIGN KEY (tenant_id, expense_category_id) REFERENCES "BIL_expense_categories"(tenant_id, id) ON DELETE RESTRICT',
             'BIL_expenses_fund_id_foreign'             => 'FOREIGN KEY (tenant_id, site_id, fund_id) REFERENCES "BIL_funds"(tenant_id, site_id, id) ON DELETE RESTRICT',
             'BIL_expenses_key_unique'                  => 'UNIQUE (tenant_id, site_id, id)',
@@ -263,6 +269,7 @@ return [
         ],
         'constraints' => [
             'BIL_expense_payments_bank_transaction_id_foreign' => 'FOREIGN KEY (tenant_id, site_id, bank_transaction_id) REFERENCES "COL_bank_transactions"(tenant_id, site_id, id) ON DELETE RESTRICT',
+            'BIL_expense_payments_created_by_foreign'          => 'FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'BIL_expense_payments_expense_id_foreign'          => 'FOREIGN KEY (tenant_id, site_id, expense_id) REFERENCES "BIL_expenses"(tenant_id, site_id, id) ON DELETE RESTRICT',
             'BIL_expense_payments_fund_id_foreign'             => 'FOREIGN KEY (tenant_id, site_id, fund_id) REFERENCES "BIL_funds"(tenant_id, site_id, id) ON DELETE RESTRICT',
             'BIL_expense_payments_key_unique'                  => 'UNIQUE (tenant_id, site_id, expense_id, payment_no)',
@@ -323,6 +330,7 @@ return [
         ],
         'constraints' => [
             'BIL_period_adjustments_applied_period_id_foreign' => 'FOREIGN KEY (tenant_id, site_id, applied_period_id) REFERENCES "BIL_periods"(tenant_id, site_id, id) ON DELETE RESTRICT',
+            'BIL_period_adjustments_created_by_foreign'        => 'FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'BIL_period_adjustments_expense_id_foreign'        => 'FOREIGN KEY (tenant_id, site_id, expense_id) REFERENCES "BIL_expenses"(tenant_id, site_id, id) ON DELETE RESTRICT',
             'BIL_period_adjustments_key_unique'                => 'UNIQUE (tenant_id, site_id, period_id, adjustment_no)',
             'BIL_period_adjustments_period_id_foreign'         => 'FOREIGN KEY (tenant_id, site_id, period_id) REFERENCES "BIL_periods"(tenant_id, site_id, id) ON DELETE RESTRICT',
@@ -353,6 +361,7 @@ return [
             'updated_at'            => 'timestamp(0) without time zone',
         ],
         'constraints' => [
+            'BIL_fund_movements_created_by_foreign'            => 'FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'BIL_fund_movements_expense_payment_id_foreign'    => 'FOREIGN KEY (tenant_id, site_id, expense_payment_id) REFERENCES "BIL_expense_payments"(tenant_id, site_id, id) ON DELETE RESTRICT',
             'BIL_fund_movements_fund_id_foreign'               => 'FOREIGN KEY (tenant_id, site_id, fund_id) REFERENCES "BIL_funds"(tenant_id, site_id, id) ON DELETE RESTRICT',
             'BIL_fund_movements_key_unique'                    => 'UNIQUE (tenant_id, site_id, fund_id, movement_no)',

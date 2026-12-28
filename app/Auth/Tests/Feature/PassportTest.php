@@ -25,12 +25,12 @@ it('creates the tables of Passport in the database of the tenant, not in the cen
         ->and($existingTables())->toBe([]);
 });
 
-it('registers no route of Passport', function () {
+it('registers only the routes of Passport that the portal uses, inside a tenant', function () {
     $routes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route): bool => str_starts_with($route->getActionName(), 'Laravel\Passport\\') || str_starts_with($route->uri(), 'oauth'))
         ->map(fn ($route): string => $route->uri());
 
-    expect($routes->all())->toBe([]);
+    expect($routes->values()->all())->toBe(['tenants/{tenant}/oauth/authorize', 'tenants/{tenant}/oauth/token']);
 });
 
 it('issues short tokens and does not offer the grant of devices', function () {

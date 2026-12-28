@@ -28,7 +28,6 @@ return new class extends Migration
             $table->unsignedBigInteger('size');
             $table->char('checksum', 64);
             $table->string('visibility');
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('uploaded_by')->nullable();
             $table->timestamps();
             $table->softDeletes();

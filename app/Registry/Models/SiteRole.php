@@ -2,6 +2,7 @@
 
 namespace App\Registry\Models;
 
+use App\Auth\Models\User;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Registry\Database\Factories\SiteRoleFactory;
@@ -58,6 +59,14 @@ class SiteRole extends Model
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

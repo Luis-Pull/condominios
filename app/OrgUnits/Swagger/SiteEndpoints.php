@@ -35,7 +35,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites',
         summary: 'The sites of the tenant, by name',
         tags: ['Sites'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Page'),
@@ -72,7 +72,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites',
         summary: 'Create a site',
         tags: ['Sites'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
         ],
@@ -111,7 +111,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}',
         summary: 'A site',
         tags: ['Sites'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -142,7 +142,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}',
         summary: 'Change the fields of a site that the request brings',
         tags: ['Sites'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -177,7 +177,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}',
         summary: 'Change the fields of a site that the request brings',
         tags: ['Sites'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -214,7 +214,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}',
         summary: 'Delete a site',
         tags: ['Sites'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),

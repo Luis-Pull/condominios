@@ -2,6 +2,7 @@
 
 namespace App\Billing\Database\Factories;
 
+use App\Auth\Models\User;
 use App\Billing\Models\Period;
 use App\Billing\Models\PeriodAdjustment;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -34,7 +35,7 @@ class PeriodAdjustmentFactory extends Factory
             ]),
             'reason'     => fake()->sentence(),
             'amount'     => '-50.00',
-            'created_by' => fake()->randomNumber(6),
+            'created_by' => User::factory(),
         ];
     }
 }

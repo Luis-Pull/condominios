@@ -120,4 +120,18 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Duration of a Failed Login
+    |--------------------------------------------------------------------------
+    |
+    | In microseconds. A failed login always lasts this long, so its time does
+    | not tell whether the email has an account. It must be longer than the
+    | check of a password, which with 12 rounds of bcrypt can pass the 0.2
+    | seconds that the framework uses.
+    |
+    */
+
+    'timebox_duration' => 1_000_000,
+
 ];

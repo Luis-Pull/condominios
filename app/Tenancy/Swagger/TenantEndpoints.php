@@ -22,7 +22,7 @@ final class TenantEndpoints
         path: '/api/tenants/{tenant}',
         summary: 'The tenant of the path',
         tags: ['Tenants'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
         ],

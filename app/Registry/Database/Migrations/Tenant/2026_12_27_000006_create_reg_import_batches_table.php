@@ -21,7 +21,6 @@ return new class extends Migration
             $table->string('status');
             $table->integer('rows_total');
             $table->integer('rows_rejected');
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('imported_by');
             $table->timestamps();
 

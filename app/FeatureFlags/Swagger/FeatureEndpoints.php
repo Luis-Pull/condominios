@@ -25,7 +25,7 @@ final class FeatureEndpoints
         path: '/api/tenants/{tenant}/features',
         summary: 'The features of the tenant, of a site or of a department, by name',
         tags: ['Features'],
-        security: [['bearer' => []]],
+        security: [['oauth2' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(

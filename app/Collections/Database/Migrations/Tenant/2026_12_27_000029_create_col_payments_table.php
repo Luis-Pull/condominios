@@ -25,7 +25,6 @@ return new class extends Migration
             $table->string('method');
             $table->string('reference')->nullable();
             $table->string('status');
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('reported_by')->nullable();
             $table->timestamp('reported_at')->nullable();
             $table->unsignedBigInteger('confirmed_by')->nullable();

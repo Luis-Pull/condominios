@@ -31,7 +31,6 @@ return new class extends Migration
             $table->decimal('distributable_amount', 14, 2);
             $table->decimal('fixed_amount_per_unit', 14, 2)->nullable();
             $table->string('status');
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
             $table->softDeletes();

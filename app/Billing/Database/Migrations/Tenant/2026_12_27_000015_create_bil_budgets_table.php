@@ -17,7 +17,6 @@ return new class extends Migration
             $table->unsignedBigInteger('site_id');
             $table->smallInteger('year');
             $table->string('status');
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('approved_by')->nullable();
             $table->timestamp('approved_at')->nullable();
             $table->timestamps();

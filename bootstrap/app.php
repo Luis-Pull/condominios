@@ -16,13 +16,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // There is no login page: a guest gets a 401, not a redirect to a route that does not exist.
-        $middleware->redirectGuestsTo(null);
-
         // Every route under /api/tenants/{tenant}: the database of the tenant, a token, and a user of that tenant.
         $middleware->group('tenant.api', ['api', IdentifyTenant::class, 'auth:api', EnsureUserOfTenant::class]);
         // Before the models of the route are read, so a user of another tenant does not learn which ones exist.
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureUserOfTenant::class);
+
+        // Only a tenant has a login page. In the API, and outside a tenant, a guest gets a 401.
+        $middleware->redirectGuestsTo(fn (Request $request): ?string => tenant() !== null && ! $request->is('api/*')
+            ? route('tenants.login', ['tenant' => tenant('id')])
+            : null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

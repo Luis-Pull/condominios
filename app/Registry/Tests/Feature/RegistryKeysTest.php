@@ -1,5 +1,6 @@
 <?php
 
+use App\Auth\Models\User;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Registry\Models\Building;
@@ -17,6 +18,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Support\UserReference;
 
 use function Pest\Laravel\assertDatabaseCount;
 use function Pest\Laravel\assertDatabaseHas;
@@ -92,10 +94,11 @@ it('rejects a repeated name among the common areas of the whole condominium', fu
 })->skip(fn (): bool => DB::getDriverName() !== 'pgsql', 'SQLite has no NULLS NOT DISTINCT.');
 
 it('rejects a repeated document or account of a person, and accepts people without them', function () {
-    Person::factory()->create(['document_number' => '30111222', 'user_id' => 7]);
+    $user = User::factory()->create();
+    Person::factory()->for($user)->create(['document_number' => '30111222']);
 
     expect(fn () => Person::factory()->create(['document_number' => '30111222']))->toThrow(UniqueConstraintViolationException::class)
-        ->and(fn () => Person::factory()->create(['user_id' => 7]))->toThrow(UniqueConstraintViolationException::class);
+        ->and(fn () => Person::factory()->for($user)->create())->toThrow(UniqueConstraintViolationException::class);
 
     Person::factory()->count(2)->create(['document_number' => null, 'user_id' => null]);
     assertDatabaseCount('REG_people', 3);
@@ -103,27 +106,30 @@ it('rejects a repeated document or account of a person, and accepts people witho
 
 it('accepts the same role in two departments, but not twice in one', function () {
     $site = Site::factory()->create();
+    $user = User::factory()->create();
     $finance = Department::factory()->for($site)->create();
-    SiteRole::factory()->for($finance)->create(['user_id' => 7]);
+    SiteRole::factory()->for($finance)->for($user)->create();
 
-    expect(fn () => SiteRole::factory()->for($finance)->create(['user_id' => 7]))->toThrow(UniqueConstraintViolationException::class);
+    expect(fn () => SiteRole::factory()->for($finance)->for($user)->create())->toThrow(UniqueConstraintViolationException::class);
 
-    assertModelExists(SiteRole::factory()->for(Department::factory()->for($site))->create(['user_id' => 7]));
+    assertModelExists(SiteRole::factory()->for(Department::factory()->for($site))->for($user)->create());
 });
 
 it('rejects a repeated role without a department', function () {
     $site = Site::factory()->create();
-    SiteRole::factory()->for($site)->create(['user_id' => 7]);
+    $user = User::factory()->create();
+    SiteRole::factory()->for($site)->for($user)->create();
 
-    expect(fn () => SiteRole::factory()->for($site)->create(['user_id' => 7]))->toThrow(UniqueConstraintViolationException::class);
+    expect(fn () => SiteRole::factory()->for($site)->for($user)->create())->toThrow(UniqueConstraintViolationException::class);
 })->skip(fn (): bool => DB::getDriverName() !== 'pgsql', 'SQLite has no NULLS NOT DISTINCT.');
 
 it('rejects a repeated role in the tenant, unless it starts on another date', function () {
-    TenantRole::factory()->create(['user_id' => 7, 'starts_on' => '2026-01-01']);
+    $user = User::factory()->create();
+    TenantRole::factory()->for($user)->create(['starts_on' => '2026-01-01']);
 
-    expect(fn () => TenantRole::factory()->create(['user_id' => 7, 'starts_on' => '2026-01-01']))->toThrow(UniqueConstraintViolationException::class);
+    expect(fn () => TenantRole::factory()->for($user)->create(['starts_on' => '2026-01-01']))->toThrow(UniqueConstraintViolationException::class);
 
-    assertModelExists(TenantRole::factory()->create(['user_id' => 7, 'starts_on' => '2026-06-01']));
+    assertModelExists(TenantRole::factory()->for($user)->create(['starts_on' => '2026-06-01']));
 });
 
 it('rejects a repeated row of a spreadsheet and a repeated holder of a unit', function () {
@@ -147,6 +153,13 @@ it('rejects a reference to a record of another site', function () {
         ->and(fn () => SiteRole::factory()->for(Department::factory())->create($site))->toThrow($isForeignKeyError)
         ->and(fn () => ImportRow::factory()->for(ImportBatch::factory())->create($site))->toThrow($isForeignKeyError)
         ->and(fn () => UnitHolder::factory()->for(Unit::factory())->create($site))->toThrow($isForeignKeyError);
+});
+
+it('names only users of its tenant, which cannot be deleted', function () {
+    UserReference::assertEnforced(Person::factory(), 'user_id');
+    UserReference::assertEnforced(SiteRole::factory(), 'user_id');
+    UserReference::assertEnforced(TenantRole::factory(), 'user_id');
+    UserReference::assertEnforced(ImportBatch::factory(), 'imported_by');
 });
 
 it('rejects a row that names another tenant', function () {
@@ -188,4 +201,21 @@ it('relates the records of a condominium', function () {
         ->and($holder->is_billing_contact)->toBeTrue()
         ->and($row->importBatch?->rows()->sole()->is($row))->toBeTrue()
         ->and($row->payload)->toBe(['unit' => 'A-101']);
+});
+
+it('relates a user with its person and its roles', function () {
+    $user = User::factory()->create();
+    $person = Person::factory()->for($user)->create();
+    $siteRole = SiteRole::factory()->for($user)->create();
+    $tenantRole = TenantRole::factory()->for($user)->create();
+    Person::factory()->create();
+    SiteRole::factory()->create();
+    TenantRole::factory()->create();
+
+    expect($user->person?->is($person))->toBeTrue()
+        ->and($user->siteRoles()->sole()->is($siteRole))->toBeTrue()
+        ->and($user->tenantRoles()->sole()->is($tenantRole))->toBeTrue()
+        ->and($person->user?->is($user))->toBeTrue()
+        ->and($siteRole->user?->is($user))->toBeTrue()
+        ->and($tenantRole->user?->is($user))->toBeTrue();
 });

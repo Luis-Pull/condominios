@@ -2,9 +2,11 @@
 
 namespace App\Registry\Models;
 
+use App\Auth\Models\User;
 use App\Registry\Database\Factories\TenantRoleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -28,6 +30,23 @@ class TenantRole extends Model
     protected $table = 'REG_tenant_roles';
 
     protected $fillable = ['role', 'starts_on', 'ends_on'];
+
+    /**
+     * The start date of a role that is in force immediately in every condominium, whatever its time zone: the
+     * earliest current day in the world. It can be the day before the local one.
+     */
+    public static function startDateInForceNow(): string
+    {
+        return today('Etc/GMT+12')->toDateString();
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /**
      * Get the attributes that should be cast.

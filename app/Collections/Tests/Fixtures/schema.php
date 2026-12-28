@@ -3,6 +3,7 @@
 /*
 | The tables of collections in PostgreSQL, as the catalog describes them for the tenant `t1`. They come from
 | the DDL of the adopted design of the database, not from the migrations: a difference is a defect of a migration.
+| The design left the references to `users` without a key until the authentication was decided: here they have it.
 */
 
 return [
@@ -46,6 +47,7 @@ return [
         ],
         'constraints' => [
             'COL_bank_statement_imports_bank_account_id_foreign' => 'FOREIGN KEY (tenant_id, site_id, bank_account_id) REFERENCES "COL_bank_accounts"(tenant_id, site_id, id) ON DELETE RESTRICT',
+            'COL_bank_statement_imports_imported_by_foreign'     => 'FOREIGN KEY (tenant_id, imported_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'COL_bank_statement_imports_key_unique'              => 'UNIQUE (tenant_id, site_id, bank_account_id, file_hash)',
             'COL_bank_statement_imports_pkey'                    => 'PRIMARY KEY (id)',
             'COL_bank_statement_imports_scope_unique'            => 'UNIQUE (tenant_id, site_id, id)',
@@ -101,12 +103,13 @@ return [
             'updated_at'     => 'timestamp(0) without time zone',
         ],
         'constraints' => [
-            'COL_payment_reminders_key_unique'        => 'UNIQUE (tenant_id, site_id, unit_id, reminder_no)',
-            'COL_payment_reminders_person_id_foreign' => 'FOREIGN KEY (tenant_id, person_id) REFERENCES "REG_people"(tenant_id, id) ON DELETE RESTRICT',
-            'COL_payment_reminders_pkey'              => 'PRIMARY KEY (id)',
-            'COL_payment_reminders_scope_unique'      => 'UNIQUE (tenant_id, site_id, id)',
-            'COL_payment_reminders_site_id_foreign'   => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
-            'COL_payment_reminders_unit_id_foreign'   => 'FOREIGN KEY (tenant_id, site_id, unit_id) REFERENCES "REG_units"(tenant_id, site_id, id) ON DELETE RESTRICT',
+            'COL_payment_reminders_created_by_foreign' => 'FOREIGN KEY (tenant_id, created_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
+            'COL_payment_reminders_key_unique'         => 'UNIQUE (tenant_id, site_id, unit_id, reminder_no)',
+            'COL_payment_reminders_person_id_foreign'  => 'FOREIGN KEY (tenant_id, person_id) REFERENCES "REG_people"(tenant_id, id) ON DELETE RESTRICT',
+            'COL_payment_reminders_pkey'               => 'PRIMARY KEY (id)',
+            'COL_payment_reminders_scope_unique'       => 'UNIQUE (tenant_id, site_id, id)',
+            'COL_payment_reminders_site_id_foreign'    => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
+            'COL_payment_reminders_unit_id_foreign'    => 'FOREIGN KEY (tenant_id, site_id, unit_id) REFERENCES "REG_units"(tenant_id, site_id, id) ON DELETE RESTRICT',
         ],
         'indexes' => [],
     ],
@@ -126,11 +129,12 @@ return [
             'updated_at'   => 'timestamp(0) without time zone',
         ],
         'constraints' => [
-            'COL_payment_agreements_key_unique'        => 'UNIQUE (tenant_id, site_id, id)',
-            'COL_payment_agreements_person_id_foreign' => 'FOREIGN KEY (tenant_id, person_id) REFERENCES "REG_people"(tenant_id, id) ON DELETE RESTRICT',
-            'COL_payment_agreements_pkey'              => 'PRIMARY KEY (id)',
-            'COL_payment_agreements_site_id_foreign'   => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
-            'COL_payment_agreements_unit_id_foreign'   => 'FOREIGN KEY (tenant_id, site_id, unit_id) REFERENCES "REG_units"(tenant_id, site_id, id) ON DELETE RESTRICT',
+            'COL_payment_agreements_approved_by_foreign' => 'FOREIGN KEY (tenant_id, approved_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
+            'COL_payment_agreements_key_unique'          => 'UNIQUE (tenant_id, site_id, id)',
+            'COL_payment_agreements_person_id_foreign'   => 'FOREIGN KEY (tenant_id, person_id) REFERENCES "REG_people"(tenant_id, id) ON DELETE RESTRICT',
+            'COL_payment_agreements_pkey'                => 'PRIMARY KEY (id)',
+            'COL_payment_agreements_site_id_foreign'     => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
+            'COL_payment_agreements_unit_id_foreign'     => 'FOREIGN KEY (tenant_id, site_id, unit_id) REFERENCES "REG_units"(tenant_id, site_id, id) ON DELETE RESTRICT',
         ],
         'indexes' => [],
     ],
@@ -157,9 +161,11 @@ return [
         ],
         'constraints' => [
             'COL_payments_bank_transaction_id_foreign' => 'FOREIGN KEY (tenant_id, site_id, bank_transaction_id) REFERENCES "COL_bank_transactions"(tenant_id, site_id, id) ON DELETE RESTRICT',
+            'COL_payments_confirmed_by_foreign'        => 'FOREIGN KEY (tenant_id, confirmed_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'COL_payments_key_unique'                  => 'UNIQUE (tenant_id, site_id, id)',
             'COL_payments_person_id_foreign'           => 'FOREIGN KEY (tenant_id, person_id) REFERENCES "REG_people"(tenant_id, id) ON DELETE RESTRICT',
             'COL_payments_pkey'                        => 'PRIMARY KEY (id)',
+            'COL_payments_reported_by_foreign'         => 'FOREIGN KEY (tenant_id, reported_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'COL_payments_site_id_foreign'             => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
             'COL_payments_unit_id_foreign'             => 'FOREIGN KEY (tenant_id, site_id, unit_id) REFERENCES "REG_units"(tenant_id, site_id, id) ON DELETE RESTRICT',
         ],
@@ -208,9 +214,11 @@ return [
             'updated_at'      => 'timestamp(0) without time zone',
         ],
         'constraints' => [
+            'COL_payment_allocations_allocated_by_foreign' => 'FOREIGN KEY (tenant_id, allocated_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'COL_payment_allocations_key_unique'           => 'UNIQUE (tenant_id, site_id, payment_id, allocation_no)',
             'COL_payment_allocations_payment_id_foreign'   => 'FOREIGN KEY (tenant_id, site_id, payment_id) REFERENCES "COL_payments"(tenant_id, site_id, id) ON DELETE RESTRICT',
             'COL_payment_allocations_pkey'                 => 'PRIMARY KEY (id)',
+            'COL_payment_allocations_reversed_by_foreign'  => 'FOREIGN KEY (tenant_id, reversed_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
             'COL_payment_allocations_scope_unique'         => 'UNIQUE (tenant_id, site_id, id)',
             'COL_payment_allocations_site_id_foreign'      => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
             'COL_payment_allocations_statement_id_foreign' => 'FOREIGN KEY (tenant_id, site_id, statement_id) REFERENCES "BIL_statements"(tenant_id, site_id, id) ON DELETE RESTRICT',

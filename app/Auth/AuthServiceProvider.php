@@ -2,22 +2,39 @@
 
 namespace App\Auth;
 
+use App\Auth\Console\Commands\CreateUser;
+use App\Auth\Console\Commands\SyncClients;
+use App\Auth\Http\Middleware\ScopeSessionToTenant;
+use App\Auth\Models\Client;
+use App\Auth\Models\User;
+use App\Tenancy\Http\Middleware\IdentifyTenant;
 use Carbon\CarbonInterval;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use Stancl\Tenancy\Events\RevertedToCentralContext;
 use Stancl\Tenancy\Events\TenancyBootstrapped;
 
 /**
- * The accounts of the people that use a tenant.
+ * The accounts of the people that use a tenant, and the tokens that the portal gets for them.
  */
 class AuthServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // The routes of the package are central, and the clients and the tokens are in the database of each tenant.
+        // The routes of the package are central, and the clients and the tokens are in the database of each tenant:
+        // routes/web.php has the two that are used, inside a tenant.
         Passport::ignoreRoutes();
         Passport::$deviceCodeGrantEnabled = false;
     }
@@ -26,11 +43,68 @@ class AuthServiceProvider extends ServiceProvider
     {
         // The tables of a tenant are not here: tenants:migrate reads them from the paths of config/tenancy.php.
         $this->loadMigrationsFrom(__DIR__ . '/Database/Migrations');
+        $this->loadViewsFrom(__DIR__ . '/resources/views', 'auth');
+        $this->commands([CreateUser::class, SyncClients::class]);
 
+        Passport::useClientModel(Client::class);
+        // Every client is of the platform and needs no approval, so there is no page to ask for it.
+        Passport::authorizationView(fn () => abort(400, 'There is no page to approve an application.'));
         Passport::tokensExpireIn(CarbonInterval::minutes(config()->integer('passport.access_token_minutes')));
         Passport::refreshTokensExpireIn(CarbonInterval::days(config()->integer('passport.refresh_token_days')));
 
+        // It replaces the driver `eloquent`, and has no name of its own, because Passport looks for that one.
+        Auth::provider('eloquent', $this->userProvider(...));
+
+        RateLimiter::for('login', $this->loginLimits(...));
+
+        // In a group, and not in the routes of this module, so the page of another module has it too.
+        $kernel = $this->app->make(Kernel::class);
+        $kernel->appendMiddlewareToGroup('web', ScopeSessionToTenant::class);
+        $kernel->addToMiddlewarePriorityAfter(StartSession::class, ScopeSessionToTenant::class);
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware(IdentifyTenant::class)
+                ->prefix('tenants/{tenant}')
+                ->name('tenants.')
+                ->group(__DIR__ . '/routes/web.php');
+        }
+
         Event::listen([TenancyBootstrapped::class, RevertedToCentralContext::class], $this->forgetPasswordBroker(...));
+    }
+
+    /**
+     * @param  array{driver: string, model: class-string<User>}  $config
+     */
+    private function userProvider(Application $app, array $config): TenantUserProvider
+    {
+        return new TenantUserProvider($app->make('hash'), $config['model']);
+    }
+
+    /**
+     * The attempts per minute to log in: few for one account, and more for one address, which people can share.
+     *
+     * @return list<Limit>
+     */
+    private function loginLimits(Request $request): array
+    {
+        // The email is not validated yet: it can be anything.
+        $account = Str::lower(serialize([tenant('id'), $request->ip(), $request->input('email')]));
+
+        return [
+            Limit::perMinute(5)->by('account|' . $account)->response($this->rejectLogin(...)),
+            Limit::perMinute(30)->by('address|' . $request->ip())->response($this->rejectLogin(...)),
+        ];
+    }
+
+    /**
+     * @param  array{'Retry-After': int}  $headers
+     */
+    private function rejectLogin(Request $request, array $headers): RedirectResponse
+    {
+        return redirect()
+            ->route('tenants.login', ['tenant' => tenant('id')])
+            ->withHeaders($headers)
+            ->withErrors(['email' => "Demasiados intentos. Vuelve a intentarlo en {$headers['Retry-After']} segundos."]);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Collections\Database\Factories;
 
+use App\Auth\Models\User;
 use App\Collections\Models\PaymentReminder;
 use App\Registry\Models\Person;
 use App\Registry\Models\Unit;
@@ -30,7 +31,7 @@ class PaymentReminderFactory extends Factory
             'oldest_due_on'  => '2026-01-10',
             'channel'        => PaymentReminder::CHANNEL_EMAIL,
             'status'         => PaymentReminder::STATUS_PENDING,
-            'created_by'     => fake()->randomNumber(6),
+            'created_by'     => User::factory(),
         ];
     }
 }

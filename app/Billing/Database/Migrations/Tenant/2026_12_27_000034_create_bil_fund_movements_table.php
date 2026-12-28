@@ -27,7 +27,6 @@ return new class extends Migration
             // The other side of a transfer between two funds.
             $table->unsignedBigInteger('related_movement_id')->nullable();
             $table->string('description')->nullable();
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
 
