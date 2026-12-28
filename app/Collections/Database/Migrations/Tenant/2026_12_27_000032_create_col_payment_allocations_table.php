@@ -21,7 +21,6 @@ return new class extends Migration
             // Null: it is a balance in favor of the unit.
             $table->unsignedBigInteger('statement_id')->nullable();
             $table->decimal('amount', 14, 2);
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('allocated_by');
             $table->timestamp('allocated_at');
             $table->timestamp('reversed_at')->nullable();

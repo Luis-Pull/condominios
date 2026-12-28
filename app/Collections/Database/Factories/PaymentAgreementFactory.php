@@ -2,6 +2,7 @@
 
 namespace App\Collections\Database\Factories;
 
+use App\Auth\Models\User;
 use App\Collections\Models\PaymentAgreement;
 use App\Registry\Models\Person;
 use App\Registry\Models\Unit;
@@ -28,7 +29,7 @@ class PaymentAgreementFactory extends Factory
             'agreed_on'    => '2026-01-15',
             'total_amount' => '300.00',
             'status'       => PaymentAgreement::STATUS_ACTIVE,
-            'approved_by'  => fake()->randomNumber(6),
+            'approved_by'  => User::factory(),
         ];
     }
 }

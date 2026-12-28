@@ -18,6 +18,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Support\UserReference;
 
 use function Pest\Laravel\assertModelExists;
 
@@ -118,6 +119,16 @@ it('rejects a reference to a record of another site', function () {
         ->and(fn () => PaymentAllocation::factory()->for(Unit::factory())->create())->toThrow($isForeignKeyError)
         ->and(fn () => PaymentAllocation::factory()->for(Statement::factory())->create())->toThrow($isForeignKeyError)
         ->and(fn () => Receipt::factory()->for(Unit::factory())->create())->toThrow($isForeignKeyError);
+});
+
+it('names only users of its tenant, which cannot be deleted', function () {
+    UserReference::assertEnforced(BankStatementImport::factory(), 'imported_by');
+    UserReference::assertEnforced(PaymentReminder::factory(), 'created_by');
+    UserReference::assertEnforced(PaymentAgreement::factory(), 'approved_by');
+    UserReference::assertEnforced(Payment::factory(), 'reported_by');
+    UserReference::assertEnforced(Payment::factory(), 'confirmed_by');
+    UserReference::assertEnforced(PaymentAllocation::factory(), 'allocated_by');
+    UserReference::assertEnforced(PaymentAllocation::factory(), 'reversed_by');
 });
 
 it('does not delete a payment that has allocations', function () {

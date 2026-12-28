@@ -15,7 +15,6 @@ return new class extends Migration
             $table->id();
             $table->string('tenant_id', 63)->default(tenant('id'));
             $table->unsignedBigInteger('site_id');
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('user_id');
             // The internal area where the role is held. Null: the role is of the whole condominium.
             $table->unsignedBigInteger('department_id')->nullable();

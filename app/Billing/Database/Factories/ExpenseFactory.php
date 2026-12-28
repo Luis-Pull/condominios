@@ -2,6 +2,7 @@
 
 namespace App\Billing\Database\Factories;
 
+use App\Auth\Models\User;
 use App\Billing\Models\Expense;
 use App\Billing\Models\ExpenseCategory;
 use App\Billing\Models\Fund;
@@ -39,7 +40,7 @@ class ExpenseFactory extends Factory
             'amount'               => '1500.00',
             'distributable_amount' => '1500.00',
             'status'               => Expense::STATUS_DRAFT,
-            'created_by'           => fake()->randomNumber(6),
+            'created_by'           => User::factory(),
         ];
     }
 }

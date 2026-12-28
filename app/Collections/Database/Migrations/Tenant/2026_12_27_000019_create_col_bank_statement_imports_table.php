@@ -24,7 +24,6 @@ return new class extends Migration
             $table->integer('rows_total');
             $table->integer('rows_imported');
             $table->integer('rows_duplicated');
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('imported_by');
             $table->timestamps();
 

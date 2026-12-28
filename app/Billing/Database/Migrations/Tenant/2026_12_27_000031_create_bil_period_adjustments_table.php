@@ -24,7 +24,6 @@ return new class extends Migration
             $table->unsignedBigInteger('statement_line_id')->nullable();
             $table->text('reason');
             $table->decimal('amount', 14, 2);
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
 

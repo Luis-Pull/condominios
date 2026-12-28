@@ -15,7 +15,6 @@ return new class extends Migration
         Schema::create('REG_people', function (Blueprint $table) {
             $table->id();
             $table->string('tenant_id', 63)->default(tenant('id'));
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('user_id')->nullable();
             $table->string('name');
             $table->string('document_number')->nullable();

@@ -22,7 +22,6 @@ return new class extends Migration
             $table->date('due_on');
             $table->string('status');
             $table->timestamp('issued_at')->nullable();
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('issued_by')->nullable();
             $table->timestamp('approved_at')->nullable();
             $table->unsignedBigInteger('approved_by')->nullable();
