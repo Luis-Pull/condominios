@@ -2,9 +2,11 @@
 
 namespace App\Auth;
 
+use Carbon\CarbonInterval;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Passport;
 use Stancl\Tenancy\Events\RevertedToCentralContext;
 use Stancl\Tenancy\Events\TenancyBootstrapped;
 
@@ -13,10 +15,20 @@ use Stancl\Tenancy\Events\TenancyBootstrapped;
  */
 class AuthServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // The routes of the package are central, and the clients and the tokens are in the database of each tenant.
+        Passport::ignoreRoutes();
+        Passport::$deviceCodeGrantEnabled = false;
+    }
+
     public function boot(): void
     {
         // The tables of a tenant are not here: tenants:migrate reads them from the paths of config/tenancy.php.
         $this->loadMigrationsFrom(__DIR__ . '/Database/Migrations');
+
+        Passport::tokensExpireIn(CarbonInterval::minutes(config()->integer('passport.access_token_minutes')));
+        Passport::refreshTokensExpireIn(CarbonInterval::days(config()->integer('passport.refresh_token_days')));
 
         Event::listen([TenancyBootstrapped::class, RevertedToCentralContext::class], $this->forgetPasswordBroker(...));
     }
