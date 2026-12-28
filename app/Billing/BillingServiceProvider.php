@@ -3,6 +3,7 @@
 namespace App\Billing;
 
 use App\Auth\Models\User;
+use App\Billing\Models\Fund;
 use App\Billing\Models\Sector;
 use App\OrgUnits\Models\Site;
 use App\Registry\Access\SiteAccess;
@@ -37,18 +38,21 @@ class BillingServiceProvider extends ServiceProvider
     public const string MANAGE_CATALOG = 'billing.catalog.manage';
 
     /**
-     * Read the billing of one condominium, like its sectors.
+     * Read the billing of one condominium, like its funds and its sectors.
      */
     public const string VIEW_SITE = 'billing.site.view';
 
     /**
-     * Change how the billing of one condominium is set up, like its sectors.
+     * Change how the billing of one condominium is set up, like its funds and its sectors.
      */
     public const string MANAGE_SITE = 'billing.site.manage';
 
     public function boot(): void
     {
         $this->definePermissions();
+
+        // The scoped routes look for a fund through its site, whose module does not know the billing.
+        Site::resolveRelationUsing('funds', fn (Site $site): HasMany => $site->hasMany(Fund::class));
 
         // The scoped routes look for a sector through its site, whose module does not know the billing.
         Site::resolveRelationUsing('sectors', fn (Site $site): HasMany => $site->hasMany(Sector::class));
