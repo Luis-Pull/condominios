@@ -169,7 +169,7 @@ it('runs each tenant in its own database, without the tables of the central one'
     $databases = Tenant::factory()->count(2)->create()->map(
         fn (Tenant $tenant): mixed => $tenant->run(function (): string {
             expect(Schema::hasTable('migrations'))->toBeTrue()
-                ->and(Schema::hasTable('users'))->toBeFalse()
+                ->and(Schema::hasTable('sessions'))->toBeFalse()
                 ->and(Schema::hasTable('tenants'))->toBeFalse();
 
             return DB::connection()->getDatabaseName();
@@ -177,7 +177,7 @@ it('runs each tenant in its own database, without the tables of the central one'
     );
 
     expect($databases->unique())->toHaveCount(2)
-        ->and(Schema::hasTable('users'))->toBeTrue();
+        ->and(Schema::hasTable('sessions'))->toBeTrue();
 });
 
 it('migrates the tenant folder of every module in the database of a tenant', function () {

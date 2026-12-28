@@ -56,7 +56,7 @@ Los edificios, unidades (departamentos, cocheras, bauleras) y áreas comunes for
 
 ## Tenancy
 
-Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se identifica por la ruta: `/api/tenants/{tenant}`. La base central guarda la tabla `tenants`, las sesiones, la caché, las colas y las features de Pennant. Lo implementa `app/Tenancy/` con `stancl/tenancy`.
+Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se identifica por la ruta: `/api/tenants/{tenant}`. La base de un tenant guarda también sus usuarios: el mismo correo en dos tenants son dos cuentas. La base central guarda la tabla `tenants`, las sesiones, la caché, las colas y las features de Pennant. Lo implementa `app/Tenancy/` con `stancl/tenancy`.
 
 - **Crear un tenant**: `php artisan tenants:create acme "Acme"` crea el tenant con su base de datos y corre sus migraciones. Si falla, no crea nada y termina con un código distinto de cero.
 - **Tenant de demostración**: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'` crea el tenant `demo` con dos sites y sus departments. Volver a correrlo crea lo que falte y no cambia lo que ya existe. En producción se niega y no crea nada. Si ya tenías un tenant `demo`, corre antes `php artisan tenants:migrate`.
@@ -91,7 +91,7 @@ Laravel Pennant resuelve cada feature para un tenant, un site o un department. L
 Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/Billing/`) y tiene su propio service provider, que registra sus rutas, migraciones y demás recursos y se agrega en `bootstrap/providers.php`. Un módulo no se reparte entre las carpetas globales de `app/`. `app/Swagger/` es el primero y sirve de ejemplo.
 
 - **Pruebas**: van en `app/<Módulo>/Tests/`; las que usan la aplicación, en `Tests/Feature/`.
-- **Esquema**: un módulo con tablas de tenant guarda en `Tests/Fixtures/schema.php` cómo las define el diseño adoptado, y una prueba las compara en PostgreSQL con las que crean sus migraciones, mediante `Tests\Support\TenantSchema`. `app/Registry/` sirve de ejemplo. La excepción es `app/OrgUnits/`, que no tiene ese archivo ni esa prueba.
+- **Esquema**: un módulo con tablas de tenant guarda en `Tests/Fixtures/schema.php` cómo las define el diseño adoptado, y una prueba las compara en PostgreSQL con las que crean sus migraciones, mediante `Tests\Support\TenantSchema`. `app/Registry/` sirve de ejemplo. Las excepciones son `app/OrgUnits/` y `app/Auth/`, que no tienen ese archivo ni esa prueba.
 - **Respuestas de la API**: toda respuesta con cuerpo usa el mismo sobre. Los controladores extienden `App\Http\Controllers\ApiController` y responden con sus métodos `success`, `created`, `paginated`, `noContent` y `error`.
 
   ```json
@@ -107,7 +107,7 @@ Cada módulo vive en su propia carpeta bajo `app/<Módulo>/` (por ejemplo `app/B
 
 ## Prefijos de tabla
 
-Cada tabla de un módulo lleva el prefijo de ese módulo. La excepción es `tenants`, la tabla de `stancl/tenancy` en la base central.
+Cada tabla de un módulo lleva el prefijo de ese módulo. Las excepciones son las tablas del framework y de los paquetes, que conservan su nombre: `tenants`, de `stancl/tenancy`, en la base central; `users`, `password_reset_tokens` y las que agregue el paquete OAuth (`oauth_*`), de `app/Auth/`, en la base de cada tenant.
 
 - El prefijo son **tres letras mayúsculas** más `_`, seguido del nombre de la tabla en plural y en inglés: `REG_units`, `BIL_periods`.
 - **Todo índice y toda llave foránea lleva un nombre explícito**; no se deja que Laravel lo genere.
