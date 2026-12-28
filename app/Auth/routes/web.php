@@ -18,5 +18,5 @@ Route::middleware('web')->group(function () {
     Route::get('/oauth/authorize', [AuthorizationController::class, 'authorize'])->name('oauth.authorize');
 });
 
-// The portal calls it from the browser without a cookie: it has no session.
+// A client calls it from the browser without needing a cookie: it has no session.
 Route::post('/oauth/token', [AccessTokenController::class, 'issueToken'])->middleware('throttle')->name('oauth.token');

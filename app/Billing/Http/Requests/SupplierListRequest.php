@@ -3,7 +3,7 @@
 namespace App\Billing\Http\Requests;
 
 use App\Billing\Models\Supplier;
-use App\OrgUnits\Http\Requests\ListRequest;
+use App\Support\Api\ListRequest;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

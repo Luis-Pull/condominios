@@ -64,7 +64,7 @@ El portal obtiene los tokens de un usuario con OAuth: Authorization Code con PKC
 | `PORTAL_REDIRECT_URIS` | Las URL a las que vuelve el navegador después del login, completas y separadas por comas |
 | `PORTAL_ORIGINS` | Los orígenes que pueden llamar a la API y pedir tokens desde el navegador, como `https://portal.example.com`, separados por comas |
 
-Las tres están vacías por defecto: ningún portal puede entrar y ningún otro origen puede llamar. Después de cambiar una de las dos primeras, corre `php artisan auth:sync-clients`, que escribe el cliente en los tenants que ya existen; un tenant nuevo nace con él. Un cliente revocado en un tenant sigue revocado, y si cambia el id, el cliente anterior queda en la base.
+Las tres están vacías por defecto: ningún portal puede entrar y ningún otro origen puede llamar. Después de cambiar una de las dos primeras, corre `php artisan auth:sync-clients`, que escribe en los tenants que ya existen los clientes que el entorno configura; un tenant nuevo nace con ellos. Un cliente revocado en un tenant sigue revocado, y si cambia el id del portal, su cliente anterior queda activo en la base. El de la documentación, en cambio, se revoca cuando el entorno deja de configurarlo, como explica la sección siguiente.
 
 Al desplegar, además:
 
@@ -72,6 +72,27 @@ Al desplegar, además:
 - Sirve la aplicación por HTTPS, con `APP_URL` y `SESSION_SECURE_COOKIE=true`.
 - Corre `php artisan schedule:run` cada minuto con cron, o deja `php artisan schedule:work` corriendo: sin eso no se borran los tokens vencidos.
 - Si hay un proxy o un balanceador delante, decláralo con `trustProxies` en `bootstrap/app.php`. Sin eso, todas las personas parecen venir de la misma dirección y comparten el límite de intentos del login.
+
+### Llamar a la API desde su documentación
+
+`/api/documentation` muestra todas las rutas. Para llamar en el entorno local a las de un tenant, la página entra como otro cliente OAuth, con las mismas reglas que el portal. Una sola vez:
+
+1. Crea las llaves con `php artisan passport:keys`, si aún no existen.
+2. En `.env`, define las dos variables de la página, vacías por defecto:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `API_DOCS_CLIENT_ID` | Un UUID de versión 4 que genera `uuidgen`, distinto del id del portal |
+   | `API_DOCS_REDIRECT_URIS` | `http://localhost:8000/api/oauth2-callback`: el origen con el que abres la página, seguido de `/api/oauth2-callback` |
+
+3. Crea el tenant de demostración: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'`.
+4. Corre `php artisan auth:sync-clients`, que escribe el cliente en los tenants que ya existían.
+
+Después, abre `http://localhost:8000/api/documentation?tenant=demo`, o elige el tenant en la parte superior de la página. Presiona "Authorize", deja `client_secret` vacío y entra como `manager@example.com` con la contraseña `password`. Al volver, "Try it out" llama a las rutas con el token de esa persona. Un token solo vale en su tenant: al elegir otro, autoriza de nuevo.
+
+Abre la página con el mismo origen de `API_DOCS_REDIRECT_URIS`: `localhost` y `127.0.0.1` son distintos. No definas estas variables en producción. Sin ellas la página muestra las rutas, pero nadie puede entrar desde ella.
+
+Después de vaciar las variables o de cambiar `API_DOCS_CLIENT_ID`, corre `php artisan auth:sync-clients`: revoca en todos los tenants el cliente anterior de la documentación, sin borrarlo. Si no queda ningún cliente configurado, lo revoca igual y termina con el error `No client is configured`. Un cliente revocado no obtiene tokens nuevos, y la API responde 401 a los que ya tenía. Un id revocado no se restaura, y el comando avisa en qué tenants está revocado: para volver a configurar la documentación, usa uno nuevo.
 
 ## Conceptos
 
@@ -94,7 +115,7 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 - **Migraciones de un tenant**: van en `app/<Módulo>/Database/Migrations/Tenant/` y corren al crear el tenant; `php artisan tenants:migrate` las corre en los que ya existen. Las de la base central van en `app/<Módulo>/Database/Migrations/`.
 - **Tablas de un tenant**: llevan `tenant_id` con el id del tenant como valor por defecto (`tenant('id')` en la migración), así que el código no lo escribe. Sus llaves únicas y foráneas empiezan por él: una tabla de un site referencia `(tenant_id, site_id)` y una de un department, `(tenant_id, site_id, department_id)`. Una columna que nombra a un usuario referencia `users` con `(tenant_id, <columna>)` y `restrictOnDelete`: un usuario que figura en un registro no se puede borrar. Una prueba de `app/Auth/` lo exige en las tablas de todos los módulos.
 - **Tablas de Passport**: las `oauth_*` son las del paquete y no llevan `tenant_id`. No corras `passport:install` ni `install:api --passport`: crean esas tablas en la base central. Los comandos del paquete que usan esas tablas se corren por tenant, como `php artisan tenants:run passport:purge`, que está programado una vez por día y borra los tokens revocados y los que vencieron hace más de 7 días; un token de acceso se conserva mientras su refresh token siga vigente. Las vigencias de los tokens están en `config/passport.php`.
-- **Login y tokens**: el portal envía el navegador a `/tenants/{tenant}/oauth/authorize` con un `code_challenge` (`S256`). Si la persona no tiene sesión, pasa por `/tenants/{tenant}/login` y vuelve al portal con un código, que el portal cambia en `/tenants/{tenant}/oauth/token` por un token de acceso y uno de refresh. Cada refresh se usa una vez y entrega un par nuevo. No hay otra forma de obtener un token.
+- **Login y tokens**: un cliente, sea el portal o la página de la documentación, envía el navegador a `/tenants/{tenant}/oauth/authorize` con un `code_challenge` (`S256`). Si la persona no tiene sesión, pasa por `/tenants/{tenant}/login` y vuelve al cliente con un código, que este cambia en `/tenants/{tenant}/oauth/token` por un token de acceso y uno de refresh. Cada refresh se usa una vez y entrega un par nuevo. No hay otra forma de obtener un token.
 - **Sesión del login**: es aparte de los tokens. Mientras dura, pedir otro código no pide la contraseña; con `prompt=login` en `/oauth/authorize` se pide siempre. `POST /tenants/{tenant}/logout`, el botón de la página de login, la termina y no revoca los tokens.
 - **Cerrar sesión en el portal**: `POST /api/tenants/{tenant}/auth/logout` revoca el token de acceso de la petición y su refresh token; los de otros dispositivos siguen valiendo. Un 401 no revoca nada: si el token de acceso venció, su refresh token sigue sirviendo, así que el portal primero lo usa para obtener un par nuevo y después cierra sesión con el token de acceso nuevo. No termina la sesión del login: para que la próxima entrada pida la contraseña, el portal usa `prompt=login`.
 - **Usuario del token**: `GET /api/tenants/{tenant}/auth/me` devuelve el usuario, su persona del padrón y sus roles vigentes, para que el portal sepa qué mostrar. Lo que puede leer en un condominio lo decide `SiteAccess`, no esta respuesta.
@@ -127,6 +148,7 @@ Quien no tiene relación con un site no lo ve en el listado, y sus rutas le resp
 - **Listar sites**: `SiteAccess::limitSites($user, Site::query())` deja solo los sites a los que el usuario entra.
 - **Listar unidades**: todo listado pasa por `SiteAccess::for($user, $site)->limit(Unit::query())`. Una policy protege un registro; no filtra una lista.
 - **Proteger un registro**: `$user->can('view', $site)` y `$user->can('view', $unit)`. En una ruta, el atributo `#[Authorize('view', 'site')]` del método del controlador responde 403 antes de validar la petición.
+- **Permisos del padrón**: las rutas de `app/Registry/` los piden sobre el site de la ruta, con `can:view,site` para leer (quien entra al condominio, según la policy del site) y `can:registry.manage,site` para escribir (el gerente y quien tiene el rol `administrator` en todo el condominio, no solo en un área interna), que define `RegistryServiceProvider`. Una prueba falla si una ruta del padrón no declara un permiso.
 - **Lo que comparten todos los condominios**: un registro del tenant, como un proveedor, no tiene site. `App\Registry\Access\TenantAccess::for($user)` dice si el usuario es gerente (`isTenantManager`) o si tiene un rol en algún condominio (`holds()`, `seesWholeSite()`); `holdsInWholeSite()` no cuenta los roles de una sola área.
 - **Permisos de Liquidación**: `BillingServiceProvider` los define y cada ruta de `billing` pide el suyo con el middleware `can`; una prueba falla si una no lo hace. Los proveedores los lee quien ve todas las unidades de algún condominio; los crean el gerente, y la administración y el contador de todo un condominio, no los de una sola área; los edita, desactiva y borra solo el gerente.
 - **El usuario debe venir de la base**: uno recién creado en memoria no tiene `tenant_id` hasta releerlo con `refresh()`, y sin él no hay acceso.

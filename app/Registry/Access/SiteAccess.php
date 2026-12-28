@@ -127,9 +127,17 @@ final readonly class SiteAccess
         return $this->isTenantManager || $this->siteRoles !== [];
     }
 
-    public function writesDepartments(): bool
+    /**
+     * Whether the user runs the whole condominium: an administrator of one internal area does not.
+     */
+    public function administersSite(): bool
     {
         return $this->isTenantManager || $this->isAdministrator;
+    }
+
+    public function writesDepartments(): bool
+    {
+        return $this->administersSite();
     }
 
     public function seesAllUnits(): bool

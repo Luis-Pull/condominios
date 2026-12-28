@@ -1,11 +1,11 @@
 <?php
 
-namespace App\OrgUnits\Http\Requests;
+namespace App\Support\Api;
 
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * A page of a list of records. The lists of other modules extend it with their filters.
+ * A page of a list. A list with filters extends it and adds their rules.
  */
 class ListRequest extends FormRequest
 {

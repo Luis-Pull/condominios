@@ -62,4 +62,20 @@ return [
         'redirect_uris' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('PORTAL_REDIRECT_URIS'))))),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Documentation of the API
+    |--------------------------------------------------------------------------
+    |
+    | The page /api/documentation, as another client with the rules of the
+    | portal. It is for a local environment: without these values the page has
+    | no client, and nobody can log in from it.
+    |
+    */
+
+    'documentation' => [
+        'client_id'     => env('API_DOCS_CLIENT_ID'),
+        'redirect_uris' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('API_DOCS_REDIRECT_URIS'))))),
+    ],
+
 ];
