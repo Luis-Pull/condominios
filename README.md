@@ -48,10 +48,10 @@ Antes de abrir un pull request, ejecuta lo que corre el check `Laravel`: los com
 
 ### Llaves de los tokens
 
-Los tokens de acceso se firman con un par de llaves RSA, el mismo para todos los tenants.
+Los tokens de acceso se firman con un par de llaves RSA, el mismo para todos los tenants. Sin llaves, toda ruta de un tenant responde 500.
 
 - **En el entorno local**: `php artisan passport:keys` las crea en `storage/`, y Git ignora esos archivos. En `.env`, `PASSPORT_PRIVATE_KEY` y `PASSPORT_PUBLIC_KEY` van vacías.
-- **En los demás entornos**: van en esas dos variables, nunca en un archivo ni en el repositorio. Sin llaves, toda ruta de un tenant responde 500.
+- **En los demás entornos**: van en esas dos variables, nunca en un archivo ni en el repositorio.
 - **En las pruebas**: una prueba que llama a una ruta de un tenant, o que emite tokens, usa `Tests\Concerns\UsesPassportKeys`, que crea el par en memoria.
 
 ## Conceptos
@@ -69,7 +69,7 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 - **Crear un tenant**: `php artisan tenants:create acme "Acme"` crea el tenant con su base de datos y corre sus migraciones. Si falla, no crea nada y termina con un código distinto de cero.
 - **Tenant de demostración**: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'` crea el tenant `demo` con dos sites y sus departments. Volver a correrlo crea lo que falte y no cambia lo que ya existe. En producción se niega y no crea nada. Si ya tenías un tenant `demo`, corre antes `php artisan tenants:migrate`.
 - **Id del tenant**: minúsculas, dígitos y guiones, sin empezar con guion; no puede ser `0`. El nombre de su base de datos no puede pasar de 63 caracteres, el límite de PostgreSQL, así que quedan 44 para el id.
-- **Rutas de un tenant**: van bajo `api/tenants/{tenant}` con el grupo de middleware `tenant.api`, definido en `bootstrap/app.php`: usa la base del tenant y exige un token de un usuario de ese tenant. Sin un token válido en el tenant responde 401; si el usuario es de otro tenant, 403. Una prueba falla si una ruta no usa el grupo.
+- **Rutas de un tenant**: van bajo `api/tenants/{tenant}` con el grupo de middleware `tenant.api`, definido en `bootstrap/app.php`: usa la base del tenant y exige un token de un usuario de ese tenant. Sin un token válido en el tenant responde 401; si el usuario es de otro tenant, 403. Todavía no hay una ruta que emita tokens. Una prueba falla si una ruta no usa el grupo.
 - **Migraciones de un tenant**: van en `app/<Módulo>/Database/Migrations/Tenant/` y corren al crear el tenant; `php artisan tenants:migrate` las corre en los que ya existen. Las de la base central van en `app/<Módulo>/Database/Migrations/`.
 - **Tablas de un tenant**: llevan `tenant_id` con el id del tenant como valor por defecto (`tenant('id')` en la migración), así que el código no lo escribe. Sus llaves únicas y foráneas empiezan por él: una tabla de un site referencia `(tenant_id, site_id)` y una de un department, `(tenant_id, site_id, department_id)`.
 - **Tablas de Passport**: las `oauth_*` son las del paquete y no llevan `tenant_id`. No corras `passport:install` ni `install:api --passport`: crean esas tablas en la base central. Los comandos del paquete que usan esas tablas se corren por tenant, como `php artisan tenants:run passport:purge`. Las vigencias de los tokens están en `config/passport.php`.
