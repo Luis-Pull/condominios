@@ -2,13 +2,18 @@
 
 namespace App\Registry;
 
+use App\Auth\Models\User;
 use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
+use App\Registry\Access\SiteAccess;
+use App\Registry\Models\Building;
 use App\Registry\Models\Unit;
 use App\Registry\Policies\DepartmentPolicy;
 use App\Registry\Policies\SitePolicy;
 use App\Registry\Policies\UnitPolicy;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -24,5 +29,17 @@ class RegistryServiceProvider extends ServiceProvider
         Gate::policy(Site::class, SitePolicy::class);
         Gate::policy(Department::class, DepartmentPolicy::class);
         Gate::policy(Unit::class, UnitPolicy::class);
+
+        Gate::define('registry.manage', fn (User $user, Site $site): bool => SiteAccess::for($user, $site)->administersSite());
+
+        // The scoped routes look for a building through its site, whose module does not know the registry.
+        Site::resolveRelationUsing('buildings', fn (Site $site): HasMany => $site->hasMany(Building::class));
+
+        if (! $this->app->routesAreCached()) {
+            Route::middleware('tenant.api')
+                ->prefix('api/tenants/{tenant}/registry')
+                ->name('tenants.registry.')
+                ->group(__DIR__ . '/routes/api.php');
+        }
     }
 }

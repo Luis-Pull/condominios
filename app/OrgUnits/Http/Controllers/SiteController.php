@@ -4,11 +4,11 @@ namespace App\OrgUnits\Http\Controllers;
 
 use App\Auth\Models\User;
 use App\Http\Controllers\ApiController;
-use App\OrgUnits\Http\Requests\ListRequest;
 use App\OrgUnits\Http\Requests\SiteRequest;
 use App\OrgUnits\Http\Resources\SiteResource;
 use App\OrgUnits\Models\Site;
 use App\Registry\Access\SiteAccess;
+use App\Support\Api\ListRequest;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;

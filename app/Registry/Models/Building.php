@@ -24,12 +24,16 @@ class Building extends Model
 
     public const string STATUS_INACTIVE = 'inactive';
 
+    public const array STATUSES = [self::STATUS_ACTIVE, self::STATUS_INACTIVE];
+
     /** @use HasFactory<BuildingFactory> */
     use HasFactory;
 
     protected $table = 'REG_buildings';
 
     protected $fillable = ['name', 'status'];
+
+    protected $attributes = ['status' => self::STATUS_ACTIVE];
 
     /**
      * @return BelongsTo<Site, $this>
