@@ -8,11 +8,13 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Stancl\Tenancy\Exceptions\TenantDatabaseAlreadyExistsException;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Concerns\UsesPassportKeys;
+use Tests\Support\TenantUser;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 
-uses(InteractsWithTenants::class);
+uses(InteractsWithTenants::class, UsesPassportKeys::class);
 
 function tenantDatabaseExists(string $id): bool
 {
@@ -22,14 +24,16 @@ function tenantDatabaseExists(string $id): bool
 }
 
 it('answers the tenant of the path', function () {
-    Tenant::factory()->create(['id' => 'acme', 'name' => 'Acme']);
-    Tenant::factory()->create(['id' => 'globex', 'name' => 'Globex']);
+    $acme = Tenant::factory()->create(['id' => 'acme', 'name' => 'Acme']);
+    $globex = Tenant::factory()->create(['id' => 'globex', 'name' => 'Globex']);
 
-    foreach (['acme' => 'Acme', 'globex' => 'Globex'] as $id => $name) {
-        getJson('/api/tenants/' . $id)->assertOk()->assertExactJson([
+    foreach ([$acme, $globex] as $tenant) {
+        TenantUser::actingAs($tenant);
+
+        getJson('/api/tenants/' . $tenant->id)->assertOk()->assertExactJson([
             'success' => true,
             'message' => null,
-            'data'    => ['id' => $id, 'name' => $name],
+            'data'    => ['id' => $tenant->id, 'name' => $tenant->name],
             'errors'  => null,
         ]);
     }
@@ -57,7 +61,7 @@ it('answers 404 in JSON for a tenant that does not exist, without reporting it',
 ]);
 
 it('starts every request in the central database', function () {
-    Tenant::factory()->create(['id' => 'acme']);
+    TenantUser::actingAs(Tenant::factory()->create(['id' => 'acme']));
 
     getJson('/api/tenants/acme')->assertOk();
     expect(tenant('id'))->toBe('acme');
@@ -138,7 +142,7 @@ it('leaves no tenant and no database when a migration of the tenant fails', func
         ->and(tenantDatabaseExists('acme'))->toBeFalse();
 
     config(['tenancy.migration_parameters.--path' => $paths]);
-    Tenant::factory()->create(['id' => 'acme']);
+    TenantUser::actingAs(Tenant::factory()->create(['id' => 'acme']));
 
     getJson('/api/tenants/acme')->assertOk();
 });

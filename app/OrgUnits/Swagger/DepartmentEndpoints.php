@@ -21,6 +21,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments',
         summary: 'The departments of the site, by name',
         tags: ['Departments'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -38,6 +39,8 @@ final class DepartmentEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -56,6 +59,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments',
         summary: 'Create a department',
         tags: ['Departments'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -75,6 +79,8 @@ final class DepartmentEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -93,6 +99,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments/{department}',
         summary: 'A department',
         tags: ['Departments'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -109,6 +116,8 @@ final class DepartmentEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such department',
@@ -122,6 +131,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments/{department}',
         summary: 'Change the fields of a department that the request brings',
         tags: ['Departments'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -139,6 +149,8 @@ final class DepartmentEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such department',
@@ -155,6 +167,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments/{department}',
         summary: 'Change the fields of a department that the request brings',
         tags: ['Departments'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -172,6 +185,8 @@ final class DepartmentEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such department',
@@ -190,6 +205,7 @@ final class DepartmentEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}/departments/{department}',
         summary: 'Delete a department',
         tags: ['Departments'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -197,6 +213,8 @@ final class DepartmentEndpoints
         ],
         responses: [
             new OA\Response(response: 204, description: 'The department is deleted'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such department',

@@ -48,6 +48,26 @@ it('documents every api route of every module', function () {
     expect($undocumented)->toBe([]);
 });
 
+it('documents the token that every route of a tenant requires', function () {
+    $documentation = getJson('/api/docs')->assertOk()
+        ->assertJsonPath('components.securitySchemes.bearer.type', 'http')
+        ->assertJsonPath('components.securitySchemes.bearer.scheme', 'bearer')
+        ->assertJsonPath('components.responses.Unauthenticated.content.application/json.schema.$ref', '#/components/schemas/ErrorResponse')
+        ->assertJsonPath('components.responses.UserOfAnotherTenant.content.application/json.schema.$ref', '#/components/schemas/ErrorResponse')
+        ->assertJsonMissingPath('paths./api/health.get.security');
+
+    $undocumented = collect($documentation->collect('paths'))
+        ->filter(fn (mixed $operations, string $path): bool => str_starts_with($path, '/api/tenants/{tenant}'))
+        ->flatMap(fn (mixed $operations, string $path): array => array_map(fn (string $method): string => "{$path}.{$method}", array_keys((array) $operations)))
+        ->reject(fn (string $endpoint): bool => $documentation->json("paths.{$endpoint}.security") === [['bearer' => []]]
+            && $documentation->json("paths.{$endpoint}.responses.401.\$ref") === '#/components/responses/Unauthenticated'
+            && $documentation->json("paths.{$endpoint}.responses.403.\$ref") === '#/components/responses/UserOfAnotherTenant')
+        ->values()
+        ->all();
+
+    expect($undocumented)->toBe([]);
+});
+
 it('renders the page of the documentation', function () {
     get('/api/documentation')
         ->assertOk()

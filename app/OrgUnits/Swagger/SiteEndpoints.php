@@ -35,6 +35,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites',
         summary: 'The sites of the tenant, by name',
         tags: ['Sites'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Page'),
@@ -51,6 +52,8 @@ final class SiteEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist',
@@ -69,6 +72,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites',
         summary: 'Create a site',
         tags: ['Sites'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
         ],
@@ -87,6 +91,8 @@ final class SiteEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist',
@@ -105,6 +111,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}',
         summary: 'A site',
         tags: ['Sites'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -120,6 +127,8 @@ final class SiteEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -133,6 +142,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}',
         summary: 'Change the fields of a site that the request brings',
         tags: ['Sites'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -149,6 +159,8 @@ final class SiteEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -165,6 +177,7 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}',
         summary: 'Change the fields of a site that the request brings',
         tags: ['Sites'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
@@ -181,6 +194,8 @@ final class SiteEndpoints
                     ]),
                 ]),
             ),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -199,12 +214,15 @@ final class SiteEndpoints
         path: '/api/tenants/{tenant}/org-units/sites/{site}',
         summary: 'Delete a site',
         tags: ['Sites'],
+        security: [['bearer' => []]],
         parameters: [
             new OA\Parameter(ref: '#/components/parameters/Tenant'),
             new OA\Parameter(ref: '#/components/parameters/Site'),
         ],
         responses: [
             new OA\Response(response: 204, description: 'The site is deleted'),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
+            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',

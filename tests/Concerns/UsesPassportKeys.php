@@ -5,9 +5,10 @@ namespace Tests\Concerns;
 use RuntimeException;
 
 /**
- * For a test that issues or reads real tokens: the keys that sign them exist only in memory, never in a file.
+ * For a test that uses the guard `api`: the keys that sign the tokens exist only in memory, never in a file.
  *
- * A test that only needs a user logged in does not need it: Passport::actingAs() uses no key.
+ * The guard reads the public key when it is built, so Passport::actingAs() and a request without a token
+ * also need it.
  */
 trait UsesPassportKeys
 {

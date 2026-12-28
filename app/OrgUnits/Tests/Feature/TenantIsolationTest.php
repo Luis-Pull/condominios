@@ -8,13 +8,15 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Concerns\UsesPassportKeys;
+use Tests\Support\TenantUser;
 
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\putJson;
 
-uses(InteractsWithTenants::class);
+uses(InteractsWithTenants::class, UsesPassportKeys::class);
 
 it('creates the tables in the database of the tenant, not in the central one', function () {
     $tenant = Tenant::factory()->create();
@@ -25,13 +27,14 @@ it('creates the tables in the database of the tenant, not in the central one', f
 });
 
 it('keeps the sites and departments of each tenant apart', function () {
-    Tenant::factory()->create(['id' => 'globex']);
-    tenancy()->initialize(Tenant::factory()->create(['id' => 'acme']));
+    $globex = Tenant::factory()->create(['id' => 'globex']);
+    tenancy()->initialize($acme = Tenant::factory()->create(['id' => 'acme']));
 
     Site::factory()->create(['slug' => 'olivos']);
     $department = Department::factory()->create(['name' => 'Finance']);
     $site = "/api/tenants/globex/org-units/sites/{$department->site_id}";
 
+    TenantUser::actingAs($globex);
     getJson('/api/tenants/globex/org-units/sites')->assertOk()->assertJsonPath('data', []);
     getJson($site)->assertNotFound();
     putJson($site, ['name' => 'Taken'])->assertNotFound();
@@ -45,6 +48,7 @@ it('keeps the sites and departments of each tenant apart', function () {
     // The slug of a site of one tenant is free in the other.
     postJson('/api/tenants/globex/org-units/sites', ['name' => 'Olivos'])->assertCreated();
 
+    TenantUser::actingAs($acme);
     getJson('/api/tenants/acme/org-units/sites')->assertOk()->assertJsonPath('meta.total', 2);
     getJson("/api/tenants/acme/org-units/sites/{$department->site_id}/departments")
         ->assertOk()
