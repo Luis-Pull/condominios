@@ -51,6 +51,20 @@ it('starts a new session when a person logs in, and says so in the page', functi
     get('/tenants/acme/login')->assertOk()->assertSee('ana@example.com')->assertSee('Cerrar sesión');
 });
 
+it('logs in a person who types the email with capital letters', function (string $stored, string $typed) {
+    Tenant::query()->findOrFail('acme')->run(fn () => User::factory()->create(['email' => $stored]));
+
+    post('/tenants/acme/login', ['email' => $typed, 'password' => 'password'])
+        ->assertRedirect('/tenants/acme/login')
+        ->assertSessionHasNoErrors();
+
+    assertAuthenticated('web');
+    expect(Auth::guard('web')->user()?->email)->toBe($stored);
+})->with([
+    'without accents' => ['luis@example.com', 'Luis@Example.com'],
+    'with accents'    => ['íñigo@example.com', 'ÍÑIGO@example.com'],
+]);
+
 it('does not tell whether an email has an account', function (string $email) {
     post('/tenants/acme/login', ['email' => $email, 'password' => 'wrong'])
         ->assertRedirect('/tenants/acme/login')

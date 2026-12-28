@@ -3,6 +3,7 @@
 namespace App\Auth\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 class LoginRequest extends FormRequest
 {
@@ -27,6 +28,15 @@ class LoginRequest extends FormRequest
             'email.*'    => 'Escribe un correo válido.',
             'password.*' => 'Escribe tu contraseña.',
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $email = $this->input('email');
+
+        if (is_string($email) && mb_check_encoding($email, 'UTF-8')) {
+            $this->merge(['email' => Str::lower($email)]);
+        }
     }
 
     protected function getRedirectUrl(): string
