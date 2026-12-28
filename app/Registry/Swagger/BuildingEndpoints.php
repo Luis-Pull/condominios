@@ -84,7 +84,7 @@ final class BuildingEndpoints
 
     #[OA\Post(
         path: '/api/tenants/{tenant}/registry/sites/{site}/buildings',
-        description: 'For the manager of the tenant and the administrator of the condominium. Any other user gets a 403.',
+        description: 'For the manager of the tenant and an administrator of the whole condominium. Any other user gets a 403.',
         summary: 'Create a building',
         security: [['oauth2' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(
@@ -158,7 +158,7 @@ final class BuildingEndpoints
 
     #[OA\Put(
         path: '/api/tenants/{tenant}/registry/sites/{site}/buildings/{building}',
-        description: 'For the manager of the tenant and the administrator of the condominium. Any other user gets a 403.',
+        description: 'For the manager of the tenant and an administrator of the whole condominium. Any other user gets a 403.',
         summary: 'Change the fields of a building that the request brings',
         security: [['oauth2' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/BuildingInput')),
@@ -195,7 +195,7 @@ final class BuildingEndpoints
     )]
     #[OA\Patch(
         path: '/api/tenants/{tenant}/registry/sites/{site}/buildings/{building}',
-        description: 'For the manager of the tenant and the administrator of the condominium. Any other user gets a 403.',
+        description: 'For the manager of the tenant and an administrator of the whole condominium. Any other user gets a 403.',
         summary: 'Change the fields of a building that the request brings',
         security: [['oauth2' => []]],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/BuildingInput')),
@@ -234,7 +234,7 @@ final class BuildingEndpoints
 
     #[OA\Delete(
         path: '/api/tenants/{tenant}/registry/sites/{site}/buildings/{building}',
-        description: 'For the manager of the tenant and the administrator of the condominium. Any other user gets a 403. One that is in use is not deleted: change its status to inactive.',
+        description: 'For the manager of the tenant and an administrator of the whole condominium. Any other user gets a 403. One that is in use is not deleted: change its status to inactive.',
         summary: 'Delete a building',
         security: [['oauth2' => []]],
         tags: ['Buildings'],

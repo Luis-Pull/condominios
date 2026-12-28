@@ -32,12 +32,14 @@ final readonly class SiteAccess
 
     /**
      * @param  list<string>  $siteRoles  The roles of the user in the condominium
+     * @param  bool  $isAdministrator  Whether one of those roles is administrator of the whole condominium, not of one area
      * @param  list<int>  $unitIds  The units of the condominium that the user holds
      */
     private function __construct(
         public int $siteId,
         public bool $isTenantManager,
         public array $siteRoles,
+        public bool $isAdministrator,
         public array $unitIds,
     ) {}
 
@@ -65,8 +67,7 @@ final readonly class SiteAccess
             ->where('user_id', $user->id)
             ->where('site_id', $site->id)
             ->where(fn (Builder $query) => self::inForce($query, $day))
-            ->get()
-            ->map(fn (SiteRole $siteRole): string => $siteRole->role);
+            ->get();
 
         $unitIds = UnitHolder::query()
             ->where('tenant_id', $user->tenant_id)
@@ -81,7 +82,8 @@ final readonly class SiteAccess
         return new self(
             $site->id,
             $isTenantManager,
-            array_values($siteRoles->unique()->all()),
+            array_values($siteRoles->map(fn (SiteRole $siteRole): string => $siteRole->role)->unique()->all()),
+            $siteRoles->contains(fn (SiteRole $siteRole): bool => $siteRole->role === SiteRole::ROLE_ADMINISTRATOR && $siteRole->department_id === null),
             array_values($unitIds->unique()->all()),
         );
     }
@@ -92,14 +94,6 @@ final readonly class SiteAccess
     public function entersSite(): bool
     {
         return $this->isTenantManager || $this->siteRoles !== [] || $this->unitIds !== [];
-    }
-
-    /**
-     * Whether the user has one of these roles in the condominium. The manager of the tenant acts as any of them.
-     */
-    public function holds(string ...$roles): bool
-    {
-        return $this->isTenantManager || array_intersect($this->siteRoles, $roles) !== [];
     }
 
     public function seesAllUnits(): bool

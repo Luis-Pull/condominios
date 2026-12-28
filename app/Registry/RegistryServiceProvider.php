@@ -6,7 +6,6 @@ use App\Auth\Models\User;
 use App\OrgUnits\Models\Site;
 use App\Registry\Access\SiteAccess;
 use App\Registry\Models\Building;
-use App\Registry\Models\SiteRole;
 use App\Registry\Models\Unit;
 use App\Registry\Policies\SitePolicy;
 use App\Registry\Policies\UnitPolicy;
@@ -29,8 +28,11 @@ class RegistryServiceProvider extends ServiceProvider
         Gate::policy(Unit::class, UnitPolicy::class);
 
         Gate::define('registry.view', fn (User $user, Site $site): bool => SiteAccess::for($user, $site)->entersSite());
-        Gate::define('registry.manage', fn (User $user, Site $site): bool => SiteAccess::for($user, $site)
-            ->holds(SiteRole::ROLE_ADMINISTRATOR));
+        Gate::define('registry.manage', function (User $user, Site $site): bool {
+            $access = SiteAccess::for($user, $site);
+
+            return $access->isTenantManager || $access->isAdministrator;
+        });
 
         // The scoped routes look for a building through its site, whose module does not know the registry.
         Site::resolveRelationUsing('buildings', fn (Site $site): HasMany => $site->hasMany(Building::class));

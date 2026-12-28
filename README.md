@@ -112,7 +112,7 @@ Qué puede leer y cambiar un usuario en un condominio sale del padrón. Lo resue
 
 - **Listar unidades**: todo listado pasa por `SiteAccess::for($user, $site)->limit(Unit::query())`. Una policy protege un registro; no filtra una lista.
 - **Proteger un registro**: `$user->can('view', $site)` y `$user->can('view', $unit)`.
-- **Permisos del padrón**: las rutas de `app/Registry/` los piden sobre el site de la ruta, con `can:registry.view,site` para leer (quien entra al condominio) y `can:registry.manage,site` para escribir (el gerente y quien tiene el rol `administrator` en ese condominio). Los define `RegistryServiceProvider`. Una prueba falla si una ruta del padrón no declara un permiso. `SiteAccess::holds()` responde si el usuario tiene alguno de los roles que se le pasan; el gerente cuenta como cualquiera de ellos.
+- **Permisos del padrón**: las rutas de `app/Registry/` los piden sobre el site de la ruta, con `can:registry.view,site` para leer (quien entra al condominio) y `can:registry.manage,site` para escribir (el gerente y quien tiene el rol `administrator` en todo el condominio, no solo en un área interna). Los define `RegistryServiceProvider`. Una prueba falla si una ruta del padrón no declara un permiso.
 - **El usuario debe venir de la base**: uno recién creado en memoria no tiene `tenant_id` hasta releerlo con `refresh()`, y sin él no hay acceso.
 
 ## Features

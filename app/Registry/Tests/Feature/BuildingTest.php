@@ -1,6 +1,7 @@
 <?php
 
 use App\Auth\Models\User;
+use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Registry\Models\Building;
 use App\Registry\Models\CommonArea;
@@ -317,6 +318,10 @@ it('answers each user as their link with the condominium allows', function (Clos
         ->for(Unit::factory()->for($site))
         ->for(Person::factory()->for($user))
         ->create(), true, false],
+    'administrator of one internal area' => [fn (User $user, Site $site) => SiteRole::factory()
+        ->for(Department::factory()->for($site))
+        ->for($user)
+        ->create(['role' => SiteRole::ROLE_ADMINISTRATOR]), true, false],
     'administrator of another condominium' => [fn () => administeredSite(), false, false],
     'user without a link'                  => [fn () => null, false, false],
 ]);
