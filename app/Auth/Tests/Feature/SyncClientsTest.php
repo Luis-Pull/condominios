@@ -180,6 +180,27 @@ it('revokes the earlier client of the documentation when its id changes, and doe
     expect(revokedById($tenant))->toEqual([$earlierId => true, $newId => true]);
 });
 
+it('reports a configured client that is revoked in a tenant as revoked, and not as one that it has', function () {
+    configurePortal();
+    configureDocumentation();
+    [$revoked, $other] = [Tenant::factory()->create(['id' => 'acme']), Tenant::factory()->create(['id' => 'globex'])];
+    $revoked->run(fn () => Client::query()->where('name', 'API documentation')->update(['revoked' => true]));
+
+    expect(Artisan::call('auth:sync-clients'))->toBe(Command::SUCCESS);
+
+    expect(explode(PHP_EOL, trim(Artisan::output())))->toEqualCanonicalizing([
+        'Tenant [acme] has the clients: Portal.',
+        'Tenant [acme] does not accept these clients, because they are revoked: API documentation.',
+        'Tenant [globex] has the clients: Portal, API documentation.',
+    ])->and(revokedById($other))->not->toContain(true);
+
+    // With no other client, it does not say that the tenant has one.
+    configurePortal(null, []);
+    Artisan::call('auth:sync-clients');
+
+    expect(Artisan::output())->not->toContain('Tenant [acme] has the clients');
+});
+
 it('does not touch an earlier client of the portal or a client created by hand', function (?string $portalId) {
     configurePortal();
     configureDocumentation();

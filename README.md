@@ -92,7 +92,7 @@ Después, abre `http://localhost:8000/api/documentation?tenant=demo`, o elige el
 
 Abre la página con el mismo origen de `API_DOCS_REDIRECT_URIS`: `localhost` y `127.0.0.1` son distintos. No definas estas variables en producción. Sin ellas la página muestra las rutas, pero nadie puede entrar desde ella.
 
-Después de vaciar las variables o de cambiar `API_DOCS_CLIENT_ID`, corre `php artisan auth:sync-clients`: revoca en todos los tenants el cliente anterior de la documentación, sin borrarlo. Si no queda ningún cliente configurado, lo revoca igual y termina con el error `No client is configured`. Un cliente revocado no obtiene tokens nuevos, y la API responde 401 a los que ya tenía. Un id revocado no se restaura: para volver a configurar la documentación, usa uno nuevo.
+Después de vaciar las variables o de cambiar `API_DOCS_CLIENT_ID`, corre `php artisan auth:sync-clients`: revoca en todos los tenants el cliente anterior de la documentación, sin borrarlo. Si no queda ningún cliente configurado, lo revoca igual y termina con el error `No client is configured`. Un cliente revocado no obtiene tokens nuevos, y la API responde 401 a los que ya tenía. Un id revocado no se restaura, y el comando avisa en qué tenants está revocado: para volver a configurar la documentación, usa uno nuevo.
 
 ## Conceptos
 

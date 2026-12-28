@@ -28,10 +28,14 @@ class PlatformClients
      * Write the configured clients in the database of the current tenant. To write them again changes only what is
      * different, and does not restore a client that was revoked in the tenant.
      *
+     * @return list<Client> The configured clients as they are in the tenant, also the revoked ones.
+     *
      * @throws InvalidArgumentException When the configuration of a client is not valid.
      */
-    public function sync(): void
+    public function sync(): array
     {
+        $clients = [];
+
         foreach ($this->configured() as $settings) {
             $client = Client::query()->find($settings['client_id'])
                 ?? new Client(['id' => $settings['client_id'], 'secret' => null, 'revoked' => false]);
@@ -41,7 +45,11 @@ class PlatformClients
                 'redirect_uris' => $settings['redirect_uris'],
                 'grant_types'   => self::GRANT_TYPES,
             ])->save();
+
+            $clients[] = $client;
         }
+
+        return $clients;
     }
 
     /**

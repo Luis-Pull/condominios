@@ -20,25 +20,27 @@ class SyncClients extends Command
     public function handle(PlatformClients $platformClients): int
     {
         try {
-            $names = implode(', ', array_column($platformClients->configured(), 'name'));
+            $configured = $platformClients->configured();
         } catch (InvalidArgumentException $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
 
-        Tenant::query()->eachById(function (Tenant $tenant) use ($platformClients, $names): void {
-            $tenant->run(function () use ($platformClients): void {
-                $platformClients->revokeUnconfiguredDocumentation();
-                $platformClients->sync();
-            });
+        Tenant::query()->eachById(fn (Tenant $tenant) => $tenant->run(function () use ($platformClients, $tenant): void {
+            $platformClients->revokeUnconfiguredDocumentation();
+            [$revoked, $active] = collect($platformClients->sync())->partition('revoked', true);
 
-            if ($names !== '') {
-                $this->info("Tenant [{$tenant->id}] has the clients: {$names}.");
+            if ($active->isNotEmpty()) {
+                $this->info("Tenant [{$tenant->id}] has the clients: {$active->implode('name', ', ')}.");
             }
-        });
 
-        if ($names === '') {
+            if ($revoked->isNotEmpty()) {
+                $this->warn("Tenant [{$tenant->id}] does not accept these clients, because they are revoked: {$revoked->implode('name', ', ')}.");
+            }
+        }));
+
+        if ($configured === []) {
             $this->error('No client is configured: PORTAL_CLIENT_ID and API_DOCS_CLIENT_ID are empty.');
 
             return self::FAILURE;
