@@ -79,6 +79,13 @@ it('rejects a login that is not valid', function (array $input, string $field, s
     'a list of passwords' => [['email' => 'ana@example.com', 'password' => ['password']], 'password', 'Escribe tu contraseña.'],
 ]);
 
+it('shows the error in the page after a login with a list as the email', function () {
+    post('/tenants/acme/login', ['email' => ['ana@example.com'], 'password' => 'password'])
+        ->assertRedirect('/tenants/acme/login');
+
+    get('/tenants/acme/login')->assertOk()->assertSee('Escribe un correo válido.');
+});
+
 it('limits the attempts for one account, even with the right password', function () {
     freezeTime();
 

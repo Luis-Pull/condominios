@@ -45,7 +45,7 @@
                 @endif
 
                 <label for="email">Correo</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" autocapitalize="none" required autofocus @if ($errors->any()) aria-describedby="login-error" @endif>
+                <input id="email" name="email" type="email" value="{{ is_string(old('email')) ? old('email') : '' }}" autocomplete="username" autocapitalize="none" required autofocus @if ($errors->any()) aria-describedby="login-error" @endif>
 
                 <label for="password">Contraseña</label>
                 <input id="password" name="password" type="password" autocomplete="current-password" required>
