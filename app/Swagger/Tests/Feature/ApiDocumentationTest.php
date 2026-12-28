@@ -27,6 +27,13 @@ it('documents the health endpoint', function () {
         ->assertJsonPath('components.schemas.ApiResponse.required', ['success', 'message', 'data', 'errors']);
 });
 
+it('documents how the portal gets a token', function () {
+    getJson('/api/docs')
+        ->assertOk()
+        ->assertJsonPath('components.securitySchemes.oauth2.type', 'oauth2')
+        ->assertJsonPath('components.securitySchemes.oauth2.flows.authorizationCode.tokenUrl', '/tenants/{tenant}/oauth/token');
+});
+
 it('documents every api route of every module', function () {
     $documentation = getJson('/api/docs')->assertOk();
 

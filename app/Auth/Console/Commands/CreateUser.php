@@ -57,8 +57,8 @@ class CreateUser extends Command
     {
         $account = ['email' => $this->argument('email'), 'name' => $this->argument('name')];
 
-        // The login compares the email as it is stored, so there is only one way to write it. PostgreSQL rejects
-        // a null byte, which the rule `email` accepts.
+        // The login looks for the email in lowercase, so it is stored that way. PostgreSQL rejects a null byte,
+        // which the rule `email` accepts.
         if (! $this->validates($account, [
             'email' => ['required', 'string', 'email', 'not_regex:/[[:cntrl:]]/', 'lowercase', 'max:255'],
             'name'  => ['required', 'string', 'not_regex:/[[:cntrl:]]/', 'max:255'],

@@ -13,7 +13,7 @@ use Stancl\Tenancy\Tenancy;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Runs a route under `/api/tenants/{tenant}` in the database of that tenant.
+ * Runs a route under `/api/tenants/{tenant}`, or a page under `/tenants/{tenant}`, in the database of that tenant.
  */
 class IdentifyTenant
 {
