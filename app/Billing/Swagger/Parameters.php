@@ -17,4 +17,13 @@ use OpenApi\Attributes as OA;
     schema: new OA\Schema(type: 'integer'),
     example: 1,
 )]
+#[OA\Parameter(
+    parameter: 'Period',
+    name: 'period',
+    in: 'path',
+    required: true,
+    description: 'The id of the period',
+    schema: new OA\Schema(type: 'integer'),
+    example: 1,
+)]
 final class Parameters {}

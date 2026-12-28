@@ -32,14 +32,14 @@ final readonly class SiteAccess
 
     /**
      * @param  list<string>  $siteRoles  The roles of the user in the condominium
-     * @param  bool  $isAdministrator  Whether one of those roles is administrator of the whole condominium, not of one area
+     * @param  list<string>  $wholeSiteRoles  The ones of them that are of the whole condominium, not of one area
      * @param  list<int>  $unitIds  The units of the condominium that the user holds
      */
     private function __construct(
         public int $siteId,
         public bool $isTenantManager,
         public array $siteRoles,
-        public bool $isAdministrator,
+        public array $wholeSiteRoles,
         public array $unitIds,
     ) {}
 
@@ -64,8 +64,8 @@ final readonly class SiteAccess
             $site->id,
             self::managerRolesOf($user, $day)->exists(),
             array_values($siteRoles->map(fn (SiteRole $siteRole): string => $siteRole->role)->unique()->all()),
-            $siteRoles->contains(fn (SiteRole $siteRole): bool => $siteRole->role === SiteRole::ROLE_ADMINISTRATOR
-                && $siteRole->department_id === null),
+            array_values($siteRoles->filter(fn (SiteRole $siteRole): bool => $siteRole->department_id === null)
+                ->map(fn (SiteRole $siteRole): string => $siteRole->role)->unique()->all()),
             array_values($unitIds->unique()->all()),
         );
     }
@@ -132,7 +132,15 @@ final readonly class SiteAccess
      */
     public function administersSite(): bool
     {
-        return $this->isTenantManager || $this->isAdministrator;
+        return $this->holdsInWholeSite(SiteRole::ROLE_ADMINISTRATOR);
+    }
+
+    /**
+     * Whether the user is a manager of the tenant, or has one of the roles in the whole condominium.
+     */
+    public function holdsInWholeSite(string ...$roles): bool
+    {
+        return $this->isTenantManager || array_intersect($this->wholeSiteRoles, $roles) !== [];
     }
 
     public function writesDepartments(): bool

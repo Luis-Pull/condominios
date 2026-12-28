@@ -1,6 +1,7 @@
 <?php
 
 use App\Billing\BillingServiceProvider;
+use App\Billing\Http\Controllers\PeriodController;
 use App\Billing\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,3 +16,18 @@ Route::apiResource('suppliers', SupplierController::class)
     ->middlewareFor(['index', 'show'], 'can:' . BillingServiceProvider::VIEW_CATALOG)
     ->middlewareFor('store', 'can:' . BillingServiceProvider::CREATE_CATALOG)
     ->middlewareFor(['update', 'destroy'], 'can:' . BillingServiceProvider::MANAGE_CATALOG);
+
+// Scoped: a period is found only under its own site.
+Route::apiResource('sites.periods', PeriodController::class)
+    ->except('update')
+    ->scoped()
+    ->where(['site' => '[0-9]{1,18}', 'period' => '[0-9]{1,18}'])
+    ->middlewareFor(['index', 'show'], 'can:' . BillingServiceProvider::VIEW_SITE . ',site')
+    ->middlewareFor(['store', 'destroy'], 'can:' . BillingServiceProvider::MANAGE_SITE . ',site');
+
+// Without PUT: only the due date of a period changes.
+Route::patch('sites/{site}/periods/{period}', [PeriodController::class, 'update'])
+    ->name('sites.periods.update')
+    ->scopeBindings()
+    ->where(['site' => '[0-9]{1,18}', 'period' => '[0-9]{1,18}'])
+    ->middleware('can:' . BillingServiceProvider::MANAGE_SITE . ',site');

@@ -40,6 +40,8 @@ class Period extends Model
 
     public const string STATUS_CLOSED = 'closed';
 
+    public const array STATUSES = [self::STATUS_OPEN, self::STATUS_ISSUED, self::STATUS_CLOSED];
+
     /** @use HasFactory<PeriodFactory> */
     use HasFactory;
 
@@ -89,6 +91,18 @@ class Period extends Model
     public function adjustments(): HasMany
     {
         return $this->hasMany(PeriodAdjustment::class);
+    }
+
+    /**
+     * Whether the condominium has a period before this one and another after it, which would be left with a gap
+     * without it.
+     */
+    public function isBetweenOthers(): bool
+    {
+        $periods = self::query()->where('site_id', $this->site_id);
+
+        return $periods->clone()->whereDate('starts_on', '<', $this->starts_on)->exists()
+            && $periods->clone()->whereDate('starts_on', '>', $this->starts_on)->exists();
     }
 
     /**
