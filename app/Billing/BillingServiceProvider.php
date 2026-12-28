@@ -3,6 +3,7 @@
 namespace App\Billing;
 
 use App\Auth\Models\User;
+use App\Billing\Models\Fund;
 use App\Billing\Models\Period;
 use App\OrgUnits\Models\Site;
 use App\Registry\Access\SiteAccess;
@@ -37,12 +38,12 @@ class BillingServiceProvider extends ServiceProvider
     public const string MANAGE_CATALOG = 'billing.catalog.manage';
 
     /**
-     * Read the billing of one condominium, like its periods.
+     * Read the billing of one condominium, like its funds and its periods.
      */
     public const string VIEW_SITE = 'billing.site.view';
 
     /**
-     * Change the billing of one condominium, like its periods.
+     * Change how the billing of one condominium is set up, like its funds and its periods.
      */
     public const string MANAGE_SITE = 'billing.site.manage';
 
@@ -50,7 +51,8 @@ class BillingServiceProvider extends ServiceProvider
     {
         $this->definePermissions();
 
-        // The scoped routes look for a period through its site, whose module does not know the billing.
+        // The scoped routes look for these records through their site, whose module does not know the billing.
+        Site::resolveRelationUsing('funds', fn (Site $site): HasMany => $site->hasMany(Fund::class));
         Site::resolveRelationUsing('periods', fn (Site $site): HasMany => $site->hasMany(Period::class));
 
         if (! $this->app->routesAreCached()) {
