@@ -33,7 +33,7 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Response(
     response: 'UserOfAnotherTenant',
-    description: 'The user is not of the tenant',
+    description: 'The user is not of the tenant, or lacks the permission that the operation describes',
     content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
 )]
 final class Security {}
