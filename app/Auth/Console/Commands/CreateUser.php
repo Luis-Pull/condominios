@@ -6,13 +6,13 @@ use App\Auth\Models\User;
 use App\Registry\Models\TenantRole;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\Console\Question\Question;
 
 /**
- * Creates the first manager of a tenant: an account with the role of manager from today. A failure creates nothing.
+ * Creates a manager of a tenant: an account with the role of manager from today. A failure creates nothing.
  *
  * The password is asked for, and is not an argument: the history of the shell and the list of processes show those.
  */
@@ -24,12 +24,12 @@ class CreateUser extends Command
         {name : The name of the user, like "Ana Pérez"}
         {--manager : Give the user the role of manager of the tenant. Required: no other user can be created yet}';
 
-    protected $description = 'Create the first manager of a tenant, and ask for its password';
+    protected $description = 'Create a manager of a tenant, and ask for its password';
 
     public function handle(): int
     {
         if (! $this->option('manager')) {
-            $this->error('Only the first manager of a tenant can be created: add the option --manager.');
+            $this->error('Only a manager can be created: add the option --manager.');
 
             return self::FAILURE;
         }
@@ -54,12 +54,6 @@ class CreateUser extends Command
 
     private function createManager(Tenant $tenant): int
     {
-        if ($this->hasManager()) {
-            $this->error("The tenant [{$tenant->id}] already has a manager.");
-
-            return self::FAILURE;
-        }
-
         $account = ['email' => $this->argument('email'), 'name' => $this->argument('name')];
 
         // The login compares the email as it is stored, so there is only one way to write it. PostgreSQL rejects
@@ -77,10 +71,9 @@ class CreateUser extends Command
             return self::FAILURE;
         }
 
-        // Without the fallback, a terminal that cannot hide the password fails instead of showing it.
         $password = [
-            'password'              => $this->secret('Password', false),
-            'password_confirmation' => $this->secret('Repeat the password', false),
+            'password'              => $this->askPassword('Password'),
+            'password_confirmation' => $this->askPassword('Repeat the password'),
         ];
 
         if (! $this->validates($password, ['password' => ['required', 'string', 'confirmed', Password::defaults()]])) {
@@ -97,15 +90,16 @@ class CreateUser extends Command
         return self::SUCCESS;
     }
 
-    /**
-     * Whether the tenant has a manager whose role has not ended. The role is valid on its last day.
-     */
-    private function hasManager(): bool
+    private function askPassword(string $prompt): mixed
     {
-        return TenantRole::query()
-            ->where('role', TenantRole::ROLE_MANAGER)
-            ->where(fn (Builder $query) => $query->whereNull('ends_on')->orWhereDate('ends_on', '>=', today()))
-            ->exists();
+        // Without the fallback, a terminal that cannot hide the password fails instead of showing it.
+        $question = (new Question($prompt))
+            ->setHidden(true)
+            ->setHiddenFallback(false)
+            ->setTrimmable(false)
+            ->setNormalizer(fn (mixed $answer): ?string => is_string($answer) ? preg_replace('/\r?\n\z/', '', $answer) : null);
+
+        return $this->output->askQuestion($question);
     }
 
     /**

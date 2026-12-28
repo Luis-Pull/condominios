@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\PendingCommand;
 use Symfony\Component\Console\Exception\RuntimeException;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Concerns\InteractsWithTenants;
 
 use function Pest\Laravel\artisan;
@@ -35,6 +37,24 @@ function createManager(array $answers = [], string $tenant = 'acme', string $ema
     }
 
     return $command;
+}
+
+/**
+ * The command, with what the operator types in its standard input.
+ *
+ * @return array{int, string} The exit code and the output.
+ */
+function createManagerTyping(string $typed): array
+{
+    $stream = fopen('php://memory', 'r+') ?: throw new LogicException('No stream.');
+    fwrite($stream, $typed);
+    rewind($stream);
+
+    $input = new ArrayInput(['command' => 'users:create', 'tenant' => 'acme', 'email' => 'ana@example.com', 'name' => 'Ana', '--manager' => true]);
+    $input->setStream($stream);
+    $output = new BufferedOutput;
+
+    return [Artisan::handle($input, $output), $output->fetch()];
 }
 
 function inTenant(string $id, Closure $callback): void
@@ -92,6 +112,29 @@ it('stores the hash of the password', function () {
     });
 });
 
+it('stores the password as it was typed, with its spaces and without the line break', function (string $lineBreak) {
+    $typed = '  ' . MANAGER_PASSWORD . ' ';
+
+    [$exitCode, $output] = createManagerTyping($typed . $lineBreak . $typed . $lineBreak);
+
+    expect($exitCode)->toBe(Command::SUCCESS)
+        ->and($output)->not->toContain(MANAGER_PASSWORD);
+    inTenant('acme', function () use ($typed): void {
+        expect(Hash::check($typed, User::query()->sole()->password))->toBeTrue();
+    });
+})->with(['LF' => ["\n"], 'CRLF' => ["\r\n"]]);
+
+it('fails for a password that is empty, or repeated with other spaces', function (string $typed, string $message) {
+    [$exitCode, $output] = createManagerTyping($typed);
+
+    expect($exitCode)->toBe(Command::FAILURE)
+        ->and($output)->toContain($message);
+    expectAccounts(0, 0);
+})->with([
+    'empty'        => ["\n\n", 'The password field is required.'],
+    'other spaces' => [MANAGER_PASSWORD . " \n" . MANAGER_PASSWORD . "\n", 'The password field confirmation does not match.'],
+]);
+
 it('fails for a tenant that does not exist', function () {
     createManager(tenant: 'globex')
         ->expectsOutput('The tenant [globex] does not exist.')
@@ -101,22 +144,8 @@ it('fails for a tenant that does not exist', function () {
     expectAccounts(0, 0);
 });
 
-it('fails when the tenant has a manager, also on the last day of its role', function (?string $endsOn) {
-    inTenant('acme', fn () => TenantRole::factory()->create(['ends_on' => $endsOn]));
-
-    createManager()
-        ->expectsOutput('The tenant [acme] already has a manager.')
-        ->assertExitCode(Command::FAILURE)
-        ->run();
-
-    expectAccounts(1, 1);
-})->with([
-    'without an end' => [null],
-    'ends today'     => [fn (): string => today()->toDateString()],
-]);
-
-it('creates a manager when the role of the previous one has ended', function () {
-    inTenant('acme', fn () => TenantRole::factory()->create(['ends_on' => today()->subDay()]));
+it('creates another manager in a tenant that has one', function () {
+    inTenant('acme', fn () => TenantRole::factory()->create(['role' => TenantRole::ROLE_MANAGER]));
 
     createManager([MANAGER_PASSWORD, MANAGER_PASSWORD])->assertExitCode(Command::SUCCESS)->run();
 
@@ -182,7 +211,7 @@ it('fails without the option of the manager, because no other user can be create
     $exitCode = Artisan::call('users:create', ['tenant' => 'acme', 'email' => 'ana@example.com', 'name' => 'Ana Pérez']);
 
     expect($exitCode)->toBe(Command::FAILURE)
-        ->and(Artisan::output())->toContain('Only the first manager of a tenant can be created: add the option --manager.');
+        ->and(Artisan::output())->toContain('Only a manager can be created: add the option --manager.');
     expectAccounts(0, 0);
 });
 
