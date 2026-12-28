@@ -60,6 +60,7 @@ it('documents the token that every route of a tenant requires', function () {
         ->assertJsonCount(1, 'components.securitySchemes')
         ->assertJsonPath('components.responses.Unauthenticated.content.application/json.schema.$ref', '#/components/schemas/ErrorResponse')
         ->assertJsonPath('components.responses.UserOfAnotherTenant.content.application/json.schema.$ref', '#/components/schemas/ErrorResponse')
+        ->assertJsonPath('components.responses.Forbidden.content.application/json.schema.$ref', '#/components/schemas/ErrorResponse')
         ->assertJsonMissingPath('paths./api/health.get.security');
 
     $undocumented = collect($documentation->collect('paths'))
@@ -67,7 +68,10 @@ it('documents the token that every route of a tenant requires', function () {
         ->flatMap(fn (mixed $operations, string $path): array => array_map(fn (string $method): string => "{$path}.{$method}", array_keys((array) $operations)))
         ->reject(fn (string $endpoint): bool => $documentation->json("paths.{$endpoint}.security") === [['oauth2' => []]]
             && $documentation->json("paths.{$endpoint}.responses.401.\$ref") === '#/components/responses/Unauthenticated'
-            && $documentation->json("paths.{$endpoint}.responses.403.\$ref") === '#/components/responses/UserOfAnotherTenant')
+            && in_array($documentation->json("paths.{$endpoint}.responses.403.\$ref"), [
+                '#/components/responses/UserOfAnotherTenant',
+                '#/components/responses/Forbidden',
+            ], true))
         ->values()
         ->all();
 

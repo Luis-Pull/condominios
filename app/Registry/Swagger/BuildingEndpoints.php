@@ -67,7 +67,7 @@ final class BuildingEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -108,7 +108,7 @@ final class BuildingEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such site',
@@ -146,7 +146,7 @@ final class BuildingEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such building',
@@ -180,7 +180,7 @@ final class BuildingEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such building',
@@ -217,7 +217,7 @@ final class BuildingEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such building',
@@ -246,7 +246,7 @@ final class BuildingEndpoints
         responses: [
             new OA\Response(response: 204, description: 'The building is deleted'),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant or the site does not exist, or the site has no such building',

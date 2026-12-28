@@ -10,6 +10,7 @@ use App\OrgUnits\Models\Site;
 use App\Support\Api\ListRequest;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -17,6 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class DepartmentController extends ApiController
 {
+    #[Authorize('viewAny', [Department::class, 'site'])]
     public function index(ListRequest $request, Site $site): JsonResponse
     {
         $departments = $site->departments()->orderBy('name')->orderBy('id')->paginate($request->perPage());
@@ -26,6 +28,7 @@ class DepartmentController extends ApiController
         ));
     }
 
+    #[Authorize('create', [Department::class, 'site'])]
     public function store(DepartmentRequest $request, Site $site): JsonResponse
     {
         try {
@@ -39,11 +42,13 @@ class DepartmentController extends ApiController
         return $this->created(new DepartmentResource($department));
     }
 
+    #[Authorize('view', 'department')]
     public function show(Site $site, Department $department): JsonResponse
     {
         return $this->success(new DepartmentResource($department));
     }
 
+    #[Authorize('update', 'department')]
     public function update(DepartmentRequest $request, Site $site, Department $department): JsonResponse
     {
         $request->write(fn (): bool => $department->update($request->validated()));
@@ -51,6 +56,7 @@ class DepartmentController extends ApiController
         return $this->success(new DepartmentResource($department));
     }
 
+    #[Authorize('delete', 'department')]
     public function destroy(Site $site, Department $department): JsonResponse
     {
         try {

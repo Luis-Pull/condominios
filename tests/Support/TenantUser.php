@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use App\Auth\Models\User;
+use App\Registry\Models\TenantRole;
 use App\Tenancy\Models\Tenant;
 use Laravel\Passport\Passport;
 
@@ -13,7 +14,8 @@ use Laravel\Passport\Passport;
 final class TenantUser
 {
     /**
-     * Create a user in the tenant and send the next requests as that user.
+     * Create a user in the tenant and send the next requests as that user, who has no role: the routes that
+     * require one answer 403.
      */
     public static function actingAs(Tenant $tenant): User
     {
@@ -21,6 +23,17 @@ final class TenantUser
         $user = $tenant->run(fn (): User => User::factory()->create()->refresh());
 
         Passport::actingAs($user);
+
+        return $user;
+    }
+
+    /**
+     * Create a manager of the tenant, who may do everything in it, and send the next requests as that user.
+     */
+    public static function actingAsManager(Tenant $tenant): User
+    {
+        $user = self::actingAs($tenant);
+        $tenant->run(fn (): TenantRole => TenantRole::factory()->for($user)->create());
 
         return $user;
     }
