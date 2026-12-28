@@ -1,6 +1,8 @@
 <?php
 
 use App\Billing\BillingServiceProvider;
+use App\Billing\Http\Controllers\FundController;
+use App\Billing\Http\Controllers\FundMovementController;
 use App\Billing\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,3 +17,16 @@ Route::apiResource('suppliers', SupplierController::class)
     ->middlewareFor(['index', 'show'], 'can:' . BillingServiceProvider::VIEW_CATALOG)
     ->middlewareFor('store', 'can:' . BillingServiceProvider::CREATE_CATALOG)
     ->middlewareFor(['update', 'destroy'], 'can:' . BillingServiceProvider::MANAGE_CATALOG);
+
+// Scoped: a fund is found only under its own site.
+Route::apiResource('sites.funds', FundController::class)
+    ->scoped()
+    ->where(['site' => '[0-9]{1,18}', 'fund' => '[0-9]{1,18}'])
+    ->middlewareFor(['index', 'show'], 'can:' . BillingServiceProvider::VIEW_SITE . ',site')
+    ->middlewareFor(['store', 'update', 'destroy'], 'can:' . BillingServiceProvider::MANAGE_SITE . ',site');
+
+Route::apiResource('sites.funds.movements', FundMovementController::class)
+    ->only('index')
+    ->scoped()
+    ->where(['site' => '[0-9]{1,18}', 'fund' => '[0-9]{1,18}'])
+    ->middlewareFor('index', 'can:' . BillingServiceProvider::VIEW_SITE . ',site');

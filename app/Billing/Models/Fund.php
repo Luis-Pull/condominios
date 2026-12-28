@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $monthly_contribution
  * @property string|null $accounting_code Its code in the accounting system
  * @property bool $is_active
+ * @property-read string|null $balance Only when the query sums the movements as `balance`: null without movements
  */
 class Fund extends Model
 {
@@ -29,6 +30,8 @@ class Fund extends Model
     public const string TYPE_RESERVE = 'reserve';
 
     public const string TYPE_SPECIAL = 'special';
+
+    public const array TYPES = [self::TYPE_OPERATING, self::TYPE_RESERVE, self::TYPE_SPECIAL];
 
     /** @use HasFactory<FundFactory> */
     use HasFactory;
@@ -63,6 +66,7 @@ class Fund extends Model
         return [
             'monthly_contribution' => 'decimal:2',
             'is_active'            => 'boolean',
+            'balance'              => 'decimal:2',
         ];
     }
 

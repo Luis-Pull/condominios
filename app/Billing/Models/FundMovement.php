@@ -41,6 +41,14 @@ class FundMovement extends Model
 
     public const string TYPE_ADJUSTMENT = 'adjustment';
 
+    public const array TYPES = [
+        self::TYPE_OPENING,
+        self::TYPE_COLLECTION,
+        self::TYPE_EXPENSE_PAYMENT,
+        self::TYPE_TRANSFER,
+        self::TYPE_ADJUSTMENT,
+    ];
+
     /** @use HasFactory<FundMovementFactory> */
     use HasFactory;
 
