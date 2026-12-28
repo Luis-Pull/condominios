@@ -67,6 +67,11 @@ class AuthServiceProvider extends ServiceProvider
                 ->prefix('tenants/{tenant}')
                 ->name('tenants.')
                 ->group(__DIR__ . '/routes/web.php');
+
+            Route::middleware('tenant.api')
+                ->prefix('api/tenants/{tenant}/auth')
+                ->name('tenants.auth.')
+                ->group(__DIR__ . '/routes/api.php');
         }
 
         Event::listen([TenancyBootstrapped::class, RevertedToCentralContext::class], $this->forgetPasswordBroker(...));
