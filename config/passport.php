@@ -45,4 +45,21 @@ return [
 
     'refresh_token_days' => 30,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Portal
+    |--------------------------------------------------------------------------
+    |
+    | The application that people use. Its id is a UUID of version 4 and is the
+    | same in every tenant. After the login the browser returns only to one of
+    | these URLs, separated by commas in the environment, and compared whole.
+    | `php artisan auth:sync-clients` writes a change in the tenants.
+    |
+    */
+
+    'portal' => [
+        'client_id'     => env('PORTAL_CLIENT_ID'),
+        'redirect_uris' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('PORTAL_REDIRECT_URIS'))))),
+    ],
+
 ];

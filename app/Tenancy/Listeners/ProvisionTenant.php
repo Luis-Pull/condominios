@@ -2,6 +2,7 @@
 
 namespace App\Tenancy\Listeners;
 
+use App\Auth\PortalClient;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Contracts\Container\Container;
 use Stancl\Tenancy\Events\TenantCreated;
@@ -16,7 +17,11 @@ use Throwable;
  */
 class ProvisionTenant
 {
-    public function __construct(private Container $container, private Tenancy $tenancy) {}
+    public function __construct(
+        private Container $container,
+        private Tenancy $tenancy,
+        private PortalClient $portalClient,
+    ) {}
 
     public function handle(TenantCreated $event): void
     {
@@ -29,6 +34,10 @@ class ProvisionTenant
 
             if ($databaseCreated) {
                 (new MigrateDatabase($tenant))->handle();
+
+                if ($this->portalClient->isConfigured()) {
+                    $tenant->run(fn () => $this->portalClient->sync());
+                }
             }
         } catch (Throwable $exception) {
             $this->undo($tenant, $databaseCreated);
