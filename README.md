@@ -77,6 +77,21 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 - **Caché**: es compartida. Una clave con datos de un tenant debe incluir su id.
 - **Pruebas**: una prueba que crea tenants usa `Tests\Concerns\InteractsWithTenants` en lugar de `RefreshDatabase`, porque PostgreSQL no crea una base de datos dentro de una transacción.
 
+## Acceso a un condominio
+
+Qué puede leer un usuario en un condominio sale del padrón. Lo resuelve `App\Registry\Access\SiteAccess` con los roles y las unidades vigentes ese día, el primero y el último incluidos. El día es el de la zona horaria del condominio (`REG_condominiums.timezone`), o el de la aplicación si el site no tiene fila en esa tabla. Los niveles se suman. Ninguna ruta lo usa todavía.
+
+| Quién | De dónde sale | Qué lee |
+| --- | --- | --- |
+| Gerente de la administradora | `REG_tenant_roles` | Todas las unidades de todos los condominios |
+| Administración, contador, tesorero, comité, encargado | `REG_site_roles` | Todas las unidades de ese condominio |
+| Personal (`staff`) | `REG_site_roles` | Entra al condominio, sin ver unidades |
+| Propietario, inquilino, ocupante | `REG_unit_holders`, por su persona en `REG_people` | Solo sus unidades |
+
+- **Listar unidades**: todo listado pasa por `SiteAccess::for($user, $site)->limit(Unit::query())`. Una policy protege un registro; no filtra una lista.
+- **Proteger un registro**: `$user->can('view', $site)` y `$user->can('view', $unit)`.
+- **El usuario debe venir de la base**: uno recién creado en memoria no tiene `tenant_id` hasta releerlo con `refresh()`, y sin él no hay acceso.
+
 ## Features
 
 Laravel Pennant resuelve cada feature para un tenant, un site o un department. Lo implementa `app/FeatureFlags/`, y los valores se guardan en la base central.
