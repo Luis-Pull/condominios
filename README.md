@@ -64,7 +64,7 @@ El portal obtiene los tokens de un usuario con OAuth: Authorization Code con PKC
 | `PORTAL_REDIRECT_URIS` | Las URL a las que vuelve el navegador después del login, completas y separadas por comas |
 | `PORTAL_ORIGINS` | Los orígenes que pueden llamar a la API y pedir tokens desde el navegador, como `https://portal.example.com`, separados por comas |
 
-Las tres están vacías por defecto: ningún portal puede entrar y ningún otro origen puede llamar. Después de cambiar una de las dos primeras, corre `php artisan auth:sync-clients`, que escribe en los tenants que ya existen los clientes que el entorno configura; un tenant nuevo nace con ellos. Un cliente revocado en un tenant sigue revocado, y si cambia el id, el cliente anterior queda en la base.
+Las tres están vacías por defecto: ningún portal puede entrar y ningún otro origen puede llamar. Después de cambiar una de las dos primeras, corre `php artisan auth:sync-clients`, que escribe en los tenants que ya existen los clientes que el entorno configura; un tenant nuevo nace con ellos. Un cliente revocado en un tenant sigue revocado, y si cambia el id del portal, su cliente anterior queda activo en la base. El de la documentación, en cambio, se revoca cuando el entorno deja de configurarlo, como explica la sección siguiente.
 
 Al desplegar, además:
 
@@ -90,6 +90,8 @@ Al desplegar, además:
 Después, abre `http://localhost:8000/api/documentation?tenant=demo`, o elige el tenant en la parte superior de la página. Presiona "Authorize", deja `client_secret` vacío y entra como `manager@example.com` con la contraseña `password`. Al volver, "Try it out" llama a las rutas con el token de esa persona. Un token solo vale en su tenant: al elegir otro, autoriza de nuevo.
 
 Abre la página con el mismo origen de `API_DOCS_REDIRECT_URIS`: `localhost` y `127.0.0.1` son distintos. No definas estas variables en producción. Sin ellas la página muestra las rutas, pero nadie puede entrar desde ella.
+
+Después de vaciar las variables o de cambiar `API_DOCS_CLIENT_ID`, corre `php artisan auth:sync-clients`: revoca en todos los tenants el cliente anterior de la documentación, sin borrarlo. Si no queda ningún cliente configurado, lo revoca igual y termina con el error `No client is configured`. Un cliente revocado no obtiene tokens nuevos, y la API responde 401 a los que ya tenía. Un id revocado no se restaura: para volver a configurar la documentación, usa uno nuevo.
 
 ## Conceptos
 

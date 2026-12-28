@@ -8,8 +8,9 @@ use InvalidArgumentException;
 
 /**
  * The OAuth clients of the platform: the portal, and the page of the documentation of the API. Both are public, so
- * they have no secret and must use PKCE. Each one exists only where the environment configures it, with the same id
- * in every tenant, because it is one application and Passport remembers a client by its id.
+ * they have no secret and must use PKCE. Each one is created only where the environment configures it, with the same id
+ * in every tenant, because it is one application and Passport remembers a client by its id. The one of the documentation
+ * is revoked when the environment no longer configures it; an earlier one of the portal stays.
  */
 class PlatformClients
 {
@@ -21,24 +22,48 @@ class PlatformClients
         'documentation' => ['name' => 'API documentation', 'prefix' => 'API_DOCS'],
     ];
 
+    private const array GRANT_TYPES = ['authorization_code', 'refresh_token'];
+
     /**
-     * Write the configured clients in the database of the current tenant. To write them again changes only what is
-     * different, and does not restore a client that was revoked in the tenant.
+     * Write the configured clients in the database of the current tenant, and revoke the ones of the documentation that
+     * are not configured. To write them again changes only what is different, and does not restore a client that was
+     * revoked in the tenant.
      *
      * @throws InvalidArgumentException When the configuration of a client is not valid.
      */
     public function sync(): void
     {
-        foreach ($this->configured() as $settings) {
+        $configured = $this->configured();
+        $this->revokeDocumentationExcept(array_column($configured, 'client_id'));
+
+        foreach ($configured as $settings) {
             $client = Client::query()->find($settings['client_id'])
                 ?? new Client(['id' => $settings['client_id'], 'secret' => null, 'revoked' => false]);
 
             $client->fill([
                 'name'          => $settings['name'],
                 'redirect_uris' => $settings['redirect_uris'],
-                'grant_types'   => ['authorization_code', 'refresh_token'],
+                'grant_types'   => self::GRANT_TYPES,
             ])->save();
         }
+    }
+
+    /**
+     * Revoke the clients of the documentation that this class wrote, known by the values that it gives them. Their
+     * tokens are not changed.
+     *
+     * @param  list<string>  $configuredIds
+     */
+    private function revokeDocumentationExcept(array $configuredIds): void
+    {
+        Client::query()
+            ->where('name', self::CLIENTS['documentation']['name'])
+            ->where('revoked', false)
+            ->whereNull(['secret', 'owner_type', 'owner_id'])
+            ->whereNotIn('id', $configuredIds)
+            ->get()
+            ->filter(fn (Client $client): bool => $client->grant_types === self::GRANT_TYPES)
+            ->each(fn (Client $client) => $client->update(['revoked' => true]));
     }
 
     /**

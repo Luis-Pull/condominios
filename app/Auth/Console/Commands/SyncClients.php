@@ -8,7 +8,8 @@ use Illuminate\Console\Command;
 use InvalidArgumentException;
 
 /**
- * Writes the OAuth clients of the platform in every tenant that exists. A new tenant is created with them.
+ * Writes the OAuth clients of the platform in every tenant that exists, and revokes in them the client of the
+ * documentation that the environment no longer configures. A new tenant is created with the configured clients.
  */
 class SyncClients extends Command
 {
@@ -26,17 +27,19 @@ class SyncClients extends Command
             return self::FAILURE;
         }
 
+        Tenant::query()->eachById(function (Tenant $tenant) use ($platformClients, $names): void {
+            $tenant->run(fn () => $platformClients->sync());
+
+            if ($names !== '') {
+                $this->info("Tenant [{$tenant->id}] has the clients: {$names}.");
+            }
+        });
+
         if ($names === '') {
             $this->error('No client is configured: PORTAL_CLIENT_ID and API_DOCS_CLIENT_ID are empty.');
 
             return self::FAILURE;
         }
-
-        Tenant::query()->eachById(function (Tenant $tenant) use ($platformClients, $names): void {
-            $tenant->run(fn () => $platformClients->sync());
-
-            $this->info("Tenant [{$tenant->id}] has the clients: {$names}.");
-        });
 
         return self::SUCCESS;
     }

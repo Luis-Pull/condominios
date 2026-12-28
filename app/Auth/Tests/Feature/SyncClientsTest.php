@@ -19,6 +19,23 @@ function configurePortal(?string $clientId = '0b9f3f0e-6f0c-4c53-9d0f-3a1f5c0f8a
     config(['passport.portal' => ['client_id' => $clientId, 'redirect_uris' => $redirectUris]]);
 }
 
+function configureDocumentation(?string $clientId = '5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22'): void
+{
+    config(['passport.documentation' => [
+        'client_id'     => $clientId,
+        'redirect_uris' => $clientId === null ? [] : ['http://localhost:8000/api/oauth2-callback'],
+    ]]);
+}
+
+/**
+ * @return array<string, bool>
+ */
+function revokedById(Tenant $tenant): array
+{
+    /** @var array<string, bool> */
+    return $tenant->run(fn (): array => Client::query()->pluck('revoked', 'id')->all());
+}
+
 /**
  * @return list<array<string, mixed>>
  */
@@ -109,6 +126,110 @@ it('fails and writes nothing when the client of the documentation is not valid',
     'not a complete URL'   => ['5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22', '/api/oauth2-callback', 'API_DOCS_REDIRECT_URIS must have only complete URLs'],
     'the id of the portal' => ['0B9F3F0E-6F0C-4C53-9D0F-3A1F5C0F8A11', 'http://localhost:8000/api/oauth2-callback', 'PORTAL_CLIENT_ID and API_DOCS_CLIENT_ID must be different.'],
 ]);
+
+it('revokes the client of the documentation, and keeps it and its tokens, when it is no longer configured', function (bool $withPortal, int $exitCode, string $message) {
+    $documentationId = '5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22';
+    configureDocumentation($documentationId);
+
+    if ($withPortal) {
+        configurePortal();
+    }
+
+    $tenants = Tenant::factory()->count(2)->create();
+    $tokensOf = fn (Tenant $tenant): mixed => $tenant->run(fn (): array => [
+        DB::table('oauth_access_tokens')->get()->toArray(),
+        DB::table('oauth_refresh_tokens')->get()->toArray(),
+    ]);
+
+    foreach ($tenants as $tenant) {
+        $tenant->run(function () use ($documentationId): void {
+            DB::table('oauth_access_tokens')->insert(['id' => 'access', 'user_id' => 1, 'client_id' => $documentationId, 'revoked' => false, 'expires_at' => now()->addMinutes(30)]);
+            DB::table('oauth_refresh_tokens')->insert(['id' => 'refresh', 'access_token_id' => 'access', 'revoked' => false, 'expires_at' => now()->addDays(30)]);
+        });
+    }
+
+    $tokens = $tenants->map($tokensOf)->all();
+    configureDocumentation(null);
+
+    expect(Artisan::call('auth:sync-clients'))->toBe($exitCode)
+        ->and(Artisan::output())->toContain($message)
+        ->and($tenants->map($tokensOf)->all())->toEqual($tokens);
+
+    foreach ($tenants as $tenant) {
+        expect(revokedById($tenant))->toEqual([
+            $documentationId => true,
+            ...($withPortal ? ['0b9f3f0e-6f0c-4c53-9d0f-3a1f5c0f8a11' => false] : []),
+        ]);
+    }
+})->with([
+    'with the portal'     => [true, Command::SUCCESS, 'has the clients: Portal.'],
+    'with no client left' => [false, Command::FAILURE, 'No client is configured'],
+]);
+
+it('revokes the earlier client of the documentation when its id changes, and does not restore it', function () {
+    [$earlierId, $newId] = ['5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22', '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'];
+    configureDocumentation($earlierId);
+    $tenant = Tenant::factory()->create();
+
+    configureDocumentation($newId);
+    expect(Artisan::call('auth:sync-clients'))->toBe(Command::SUCCESS)
+        ->and(revokedById($tenant))->toEqual([$earlierId => true, $newId => false]);
+
+    configureDocumentation($earlierId);
+    Artisan::call('auth:sync-clients');
+    expect(revokedById($tenant))->toEqual([$earlierId => true, $newId => true]);
+});
+
+it('does not touch an earlier client of the portal or a client created by hand', function (?string $portalId) {
+    configurePortal();
+    configureDocumentation();
+    $tenant = Tenant::factory()->create();
+    $tenant->run(function (): void {
+        $attributes = [
+            'name'          => 'API documentation',
+            'secret'        => null,
+            'redirect_uris' => ['https://other.test/callback'],
+            'grant_types'   => ['authorization_code', 'refresh_token'],
+            'revoked'       => false,
+        ];
+
+        Client::query()->create([...$attributes, 'name' => 'Other']);
+        Client::query()->create([...$attributes, 'secret' => 'secret']);
+        Client::query()->create([...$attributes, 'owner_type' => 'user', 'owner_id' => 1]);
+        Client::query()->create([...$attributes, 'grant_types' => ['authorization_code']]);
+        Client::query()->create([...$attributes, 'grant_types' => ['authorization_code', 'refresh_token', 'client_credentials']]);
+    });
+    $others = fn (): array => array_values(array_filter(
+        clientsOf($tenant),
+        fn (array $client): bool => ! in_array($client['id'], ['5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22', $portalId], true),
+    ));
+    $before = $others();
+
+    travel(1)->hours();
+    configurePortal($portalId, $portalId === null ? [] : ['https://portal.test/callback']);
+    configureDocumentation(null);
+    Artisan::call('auth:sync-clients');
+
+    expect($before)->toHaveCount(6)
+        ->and($others())->toEqualCanonicalizing($before)
+        ->and(revokedById($tenant)['5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22'])->toBeTrue();
+})->with([
+    'the portal is not configured' => [null],
+    'the portal has another id'    => ['7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'],
+]);
+
+it('revokes nothing when the configuration is not valid', function () {
+    configureDocumentation();
+    $tenant = Tenant::factory()->create();
+    $before = clientsOf($tenant);
+
+    configureDocumentation(null);
+    configurePortal('portal');
+
+    expect(Artisan::call('auth:sync-clients'))->toBe(Command::FAILURE)
+        ->and($before)->toHaveCount(1)
+        ->and(clientsOf($tenant))->toBe($before);
+});
 
 it('creates a tenant without a client while none is configured', function () {
     expect(clientsOf(Tenant::factory()->create()))->toBe([]);
