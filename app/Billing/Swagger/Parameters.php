@@ -17,4 +17,13 @@ use OpenApi\Attributes as OA;
     schema: new OA\Schema(type: 'integer'),
     example: 1,
 )]
+#[OA\Parameter(
+    parameter: 'Sector',
+    name: 'sector',
+    in: 'path',
+    required: true,
+    description: 'The id of the sector',
+    schema: new OA\Schema(type: 'integer'),
+    example: 1,
+)]
 final class Parameters {}

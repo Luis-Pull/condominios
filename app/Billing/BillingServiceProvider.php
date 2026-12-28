@@ -3,8 +3,12 @@
 namespace App\Billing;
 
 use App\Auth\Models\User;
+use App\Billing\Models\Sector;
+use App\OrgUnits\Models\Site;
+use App\Registry\Access\SiteAccess;
 use App\Registry\Access\TenantAccess;
 use App\Registry\Models\SiteRole;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -32,9 +36,22 @@ class BillingServiceProvider extends ServiceProvider
      */
     public const string MANAGE_CATALOG = 'billing.catalog.manage';
 
+    /**
+     * Read the billing of one condominium, like its sectors.
+     */
+    public const string VIEW_SITE = 'billing.site.view';
+
+    /**
+     * Change how the billing of one condominium is set up, like its sectors.
+     */
+    public const string MANAGE_SITE = 'billing.site.manage';
+
     public function boot(): void
     {
         $this->definePermissions();
+
+        // The scoped routes look for a sector through its site, whose module does not know the billing.
+        Site::resolveRelationUsing('sectors', fn (Site $site): HasMany => $site->hasMany(Sector::class));
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('tenant.api')
@@ -55,5 +72,10 @@ class BillingServiceProvider extends ServiceProvider
             ->holdsInWholeSite(SiteRole::ROLE_ADMINISTRATOR, SiteRole::ROLE_ACCOUNTANT));
 
         Gate::define(self::MANAGE_CATALOG, fn (User $user): bool => TenantAccess::for($user)->isTenantManager);
+
+        Gate::define(self::VIEW_SITE, fn (User $user, Site $site): bool => SiteAccess::for($user, $site)->seesAllUnits());
+
+        Gate::define(self::MANAGE_SITE, fn (User $user, Site $site): bool => SiteAccess::for($user, $site)
+            ->holdsInWholeSite(SiteRole::ROLE_ADMINISTRATOR, SiteRole::ROLE_ACCOUNTANT));
     }
 }
