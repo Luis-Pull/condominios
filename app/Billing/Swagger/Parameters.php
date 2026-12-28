@@ -26,4 +26,13 @@ use OpenApi\Attributes as OA;
     schema: new OA\Schema(type: 'integer'),
     example: 1,
 )]
+#[OA\Parameter(
+    parameter: 'Fund',
+    name: 'fund',
+    in: 'path',
+    required: true,
+    description: 'The id of the fund',
+    schema: new OA\Schema(type: 'integer'),
+    example: 1,
+)]
 final class Parameters {}
