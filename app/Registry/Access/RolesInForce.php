@@ -7,11 +7,11 @@ use App\OrgUnits\Models\Site;
 use App\Registry\Models\Condominium;
 use App\Registry\Models\SiteRole;
 use App\Registry\Models\TenantRole;
-use Illuminate\Support\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The roles that a user has today in the tenant and in its condominiums, with the same days as SiteAccess: a role
- * counts from its first day to its last one, both included, in the timezone of the condominium.
+ * The roles that a user has today in the tenant and in its condominiums, each on the current day of the
+ * condominium. SiteAccess defines that day and the days on which a role counts.
  *
  * It says what to show to the user. What the user may read in a condominium is the answer of SiteAccess.
  */
@@ -31,34 +31,37 @@ final readonly class RolesInForce
      */
     public static function for(User $user): self
     {
-        // The current day in each site. One without a condominium uses the timezone of the application.
         $condominiums = Condominium::query()->get()->keyBy('site_id');
-        $days = Site::query()->get()
-            ->mapWithKeys(fn (Site $site): array => [$site->id => Carbon::today($condominiums->get($site->id)?->timezone)->toDateString()]);
+
+        // The sites by their current day. The timezones of the world give three days at most.
+        $sitesByDay = Site::query()->get()
+            ->groupBy(fn (Site $site): string => SiteAccess::today($condominiums->get($site->id)));
 
         // A role of the tenant is in force when it is in at least one site. A tenant can have no sites yet.
-        $tenantDays = $days->isEmpty() ? [Carbon::today()->toDateString()] : $days->unique()->all();
+        $tenantDays = $sitesByDay->isEmpty() ? [SiteAccess::today(null)] : $sitesByDay->keys()->all();
 
         $tenantRoles = TenantRole::query()
             ->where('tenant_id', $user->tenant_id)
             ->where('user_id', $user->id)
+            ->where(function (Builder $query) use ($tenantDays): void {
+                foreach ($tenantDays as $day) {
+                    $query->orWhere(fn (Builder $role) => SiteAccess::inForce($role, $day));
+                }
+            })
             ->orderBy('id')
-            ->get()
-            ->filter(fn (TenantRole $role): bool => array_any($tenantDays, fn (string $day): bool => self::covers($role, $day)));
+            ->get();
 
         $siteRoles = SiteRole::query()
             ->where('tenant_id', $user->tenant_id)
             ->where('user_id', $user->id)
+            ->where(function (Builder $query) use ($sitesByDay): void {
+                foreach ($sitesByDay as $day => $sites) {
+                    $query->orWhere(fn (Builder $role) => SiteAccess::inForce($role->whereIn('site_id', $sites->modelKeys()), $day));
+                }
+            })
             ->orderBy('id')
-            ->get()
-            ->filter(fn (SiteRole $role): bool => self::covers($role, $days[$role->site_id]));
+            ->get();
 
         return new self(array_values($tenantRoles->all()), array_values($siteRoles->all()));
-    }
-
-    private static function covers(TenantRole|SiteRole $role, string $day): bool
-    {
-        return $role->starts_on->toDateString() <= $day
-            && ($role->ends_on === null || $role->ends_on->toDateString() >= $day);
     }
 }

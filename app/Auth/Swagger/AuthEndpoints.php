@@ -105,7 +105,9 @@ final class AuthEndpoints
     #[OA\Post(
         path: '/api/tenants/{tenant}/auth/logout',
         summary: 'Revoke the access token of the request and its refresh token',
-        description: 'The tokens of the other devices of the user stay valid. The session of the login page is apart: while '
+        description: 'A 401 revokes nothing: when the access token has expired, its refresh token still works. The portal '
+            . 'must first use the refresh token, and then log out with the new access token. '
+            . 'The tokens of the other devices of the user stay valid. The session of the login page is apart: while '
             . 'it lasts, a new code does not ask for the password, unless `/oauth/authorize` has `prompt=login`.',
         tags: ['Auth'],
         security: [['oauth2' => []]],
