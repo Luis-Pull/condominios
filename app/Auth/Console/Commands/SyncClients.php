@@ -2,34 +2,40 @@
 
 namespace App\Auth\Console\Commands;
 
-use App\Auth\PortalClient;
+use App\Auth\PlatformClients;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 
 /**
- * Writes the OAuth client of the portal in every tenant that exists. A new tenant is created with it.
+ * Writes the OAuth clients of the platform in every tenant that exists. A new tenant is created with them.
  */
 class SyncClients extends Command
 {
     protected $signature = 'auth:sync-clients';
 
-    protected $description = 'Write the OAuth client of the portal in the database of every tenant';
+    protected $description = 'Write the OAuth clients of the portal and of the API documentation in the database of every tenant';
 
-    public function handle(PortalClient $portalClient): int
+    public function handle(PlatformClients $platformClients): int
     {
         try {
-            $portalClient->settings();
+            $names = implode(', ', array_column($platformClients->configured(), 'name'));
         } catch (InvalidArgumentException $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
 
-        Tenant::query()->eachById(function (Tenant $tenant) use ($portalClient): void {
-            $tenant->run(fn () => $portalClient->sync());
+        if ($names === '') {
+            $this->error('No client is configured: PORTAL_CLIENT_ID and API_DOCS_CLIENT_ID are empty.');
 
-            $this->info("Tenant [{$tenant->id}] has the client of the portal.");
+            return self::FAILURE;
+        }
+
+        Tenant::query()->eachById(function (Tenant $tenant) use ($platformClients, $names): void {
+            $tenant->run(fn () => $platformClients->sync());
+
+            $this->info("Tenant [{$tenant->id}] has the clients: {$names}.");
         });
 
         return self::SUCCESS;

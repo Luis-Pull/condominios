@@ -79,3 +79,45 @@ it('renders the page of the documentation', function () {
         ->assertOk()
         ->assertSee('api/docs');
 });
+
+it('offers no login in the page while its client is not configured', function () {
+    get('/api/documentation?tenant=acme')
+        ->assertOk()
+        ->assertViewIs('l5-swagger::index');
+});
+
+it('logs in to the tenant that the page receives, with its client and PKCE', function () {
+    config(['passport.documentation.client_id' => '5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22']);
+
+    get('/api/documentation?tenant=acme')
+        ->assertOk()
+        ->assertViewHas('tenant', 'acme')
+        ->assertViewHas('oauthUrls', [
+            'authorizationUrl' => url('/tenants/acme/oauth/authorize'),
+            'tokenUrl'         => url('/tenants/acme/oauth/token'),
+            'refreshUrl'       => url('/tenants/acme/oauth/token'),
+        ])
+        ->assertSee('initOAuth({ clientId: "5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22", usePkceWithAuthorizationCodeGrant: true })', false)
+        ->assertSee('oauth2RedirectUrl: ' . json_encode(url('/api/oauth2-callback')), false);
+});
+
+it('asks for the tenant when the page receives none that can exist', function (string $query) {
+    config(['passport.documentation.client_id' => '5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22']);
+
+    get('/api/documentation' . $query)
+        ->assertOk()
+        ->assertViewHas('tenant', null)
+        ->assertViewHas('oauthUrls', null)
+        ->assertDontSee('<img', false);
+})->with([
+    'none'      => [''],
+    'a list'    => ['?tenant[]=acme'],
+    'not an id' => ['?tenant=' . urlencode('"><img src=x>')],
+]);
+
+it('returns from the login to a page that has its script inside', function () {
+    get('/api/oauth2-callback')
+        ->assertOk()
+        ->assertSee('swaggerUIRedirectOauth2', false)
+        ->assertDontSee('src="oauth2-redirect.js"', false);
+});

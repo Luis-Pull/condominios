@@ -2,7 +2,7 @@
 
 namespace App\Tenancy\Listeners;
 
-use App\Auth\PortalClient;
+use App\Auth\PlatformClients;
 use App\Tenancy\Models\Tenant;
 use Illuminate\Contracts\Container\Container;
 use Stancl\Tenancy\Events\TenantCreated;
@@ -12,15 +12,15 @@ use Stancl\Tenancy\Tenancy;
 use Throwable;
 
 /**
- * Creates and migrates the database of a new tenant, and writes in it the client of the portal when the environment
- * configures one. A tenant exists only with its database ready: a failure removes the tenant and what was created for it.
+ * Creates and migrates the database of a new tenant, and writes in it the OAuth clients that the environment
+ * configures. A tenant exists only with its database ready: a failure removes the tenant and what was created for it.
  */
 class ProvisionTenant
 {
     public function __construct(
         private Container $container,
         private Tenancy $tenancy,
-        private PortalClient $portalClient,
+        private PlatformClients $platformClients,
     ) {}
 
     public function handle(TenantCreated $event): void
@@ -34,10 +34,7 @@ class ProvisionTenant
 
             if ($databaseCreated) {
                 (new MigrateDatabase($tenant))->handle();
-
-                if ($this->portalClient->isConfigured()) {
-                    $tenant->run(fn () => $this->portalClient->sync());
-                }
+                $tenant->run(fn () => $this->platformClients->sync());
             }
         } catch (Throwable $exception) {
             $this->undo($tenant, $databaseCreated);

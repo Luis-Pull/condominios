@@ -75,7 +75,42 @@ it('creates a tenant with the client of the portal', function () {
         ->and(tenant())->toBeNull();
 });
 
-it('creates a tenant without a client while the portal is not configured', function () {
+it('writes the client of the documentation next to the one of the portal, and each one alone', function () {
+    $documentation = ['client_id' => '5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22', 'redirect_uris' => ['http://localhost:8000/api/oauth2-callback']];
+    $tenant = Tenant::factory()->create();
+    config(['passport.documentation' => $documentation]);
+
+    expect(Artisan::call('auth:sync-clients'))->toBe(Command::SUCCESS);
+    expect($tenant->run(fn () => Client::query()->pluck('id')->all()))->toBe([$documentation['client_id']]);
+
+    configurePortal();
+    Artisan::call('auth:sync-clients');
+
+    $tenant->run(function () use ($documentation): void {
+        $client = Client::query()->findOrFail($documentation['client_id']);
+
+        expect(Client::query()->count())->toBe(2)
+            ->and($client->confidential())->toBeFalse()
+            ->and($client->redirect_uris)->toBe($documentation['redirect_uris'])
+            ->and($client->grant_types)->toBe(['authorization_code', 'refresh_token']);
+    });
+});
+
+it('fails and writes nothing when the client of the documentation is not valid', function (string $clientId, string $redirectUri, string $message) {
+    $tenant = Tenant::factory()->create();
+    configurePortal();
+    config(['passport.documentation' => ['client_id' => $clientId, 'redirect_uris' => [$redirectUri]]]);
+
+    expect(Artisan::call('auth:sync-clients'))->toBe(Command::FAILURE)
+        ->and(Artisan::output())->toContain($message)
+        ->and(clientsOf($tenant))->toBe([]);
+})->with([
+    'not a UUID'           => ['docs', 'http://localhost:8000/api/oauth2-callback', 'API_DOCS_CLIENT_ID must be a UUID of version 4.'],
+    'not a complete URL'   => ['5d0c1f0a-3b1e-4a57-8f5e-6f2f0f6d7c22', '/api/oauth2-callback', 'API_DOCS_REDIRECT_URIS must have only complete URLs'],
+    'the id of the portal' => ['0B9F3F0E-6F0C-4C53-9D0F-3A1F5C0F8A11', 'http://localhost:8000/api/oauth2-callback', 'PORTAL_CLIENT_ID and API_DOCS_CLIENT_ID must be different.'],
+]);
+
+it('creates a tenant without a client while none is configured', function () {
     expect(clientsOf(Tenant::factory()->create()))->toBe([]);
 });
 
@@ -87,7 +122,7 @@ it('fails and writes nothing when the portal is not well configured', function (
         ->and(Artisan::output())->toContain($message)
         ->and(clientsOf($tenant))->toBe([]);
 })->with([
-    'nothing'                => [null, '', 'PORTAL_CLIENT_ID must be a UUID of version 4.'],
+    'nothing'                => [null, '', 'No client is configured'],
     'no id'                  => ['', 'https://portal.test/callback', 'PORTAL_CLIENT_ID must be a UUID of version 4.'],
     'not a UUID'             => ['portal', 'https://portal.test/callback', 'PORTAL_CLIENT_ID must be a UUID of version 4.'],
     'a UUID of version 5'    => ['e62ba4a3-dafc-5450-8638-0e73b8a9aed1', 'https://portal.test/callback', 'PORTAL_CLIENT_ID must be a UUID of version 4.'],

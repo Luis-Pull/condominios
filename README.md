@@ -64,13 +64,32 @@ El portal obtiene los tokens de un usuario con OAuth: Authorization Code con PKC
 | `PORTAL_REDIRECT_URIS` | Las URL a las que vuelve el navegador después del login, completas y separadas por comas |
 | `PORTAL_ORIGINS` | Los orígenes que pueden llamar a la API y pedir tokens desde el navegador, como `https://portal.example.com`, separados por comas |
 
-Las tres están vacías por defecto: ningún portal puede entrar y ningún otro origen puede llamar. Después de cambiar una de las dos primeras, corre `php artisan auth:sync-clients`, que escribe el cliente en los tenants que ya existen; un tenant nuevo nace con él. Un cliente revocado en un tenant sigue revocado, y si cambia el id, el cliente anterior queda en la base.
+Las tres están vacías por defecto: ningún portal puede entrar y ningún otro origen puede llamar. Después de cambiar una de las dos primeras, corre `php artisan auth:sync-clients`, que escribe en los tenants que ya existen los clientes que el entorno configura; un tenant nuevo nace con ellos. Un cliente revocado en un tenant sigue revocado, y si cambia el id, el cliente anterior queda en la base.
 
 Al desplegar, además:
 
 - Define las llaves de los tokens y corre las migraciones, también las de los tenants (`php artisan tenants:migrate`), antes de `auth:sync-clients`.
 - Sirve la aplicación por HTTPS, con `APP_URL` y `SESSION_SECURE_COOKIE=true`.
 - Si hay un proxy o un balanceador delante, decláralo con `trustProxies` en `bootstrap/app.php`. Sin eso, todas las personas parecen venir de la misma dirección y comparten el límite de intentos del login.
+
+### Llamar a la API desde su documentación
+
+`/api/documentation` muestra todas las rutas. Para llamar en el entorno local a las de un tenant, la página entra como otro cliente OAuth, con las mismas reglas que el portal. Una sola vez:
+
+1. Crea las llaves con `php artisan passport:keys`, si aún no existen.
+2. En `.env`, define las dos variables de la página, vacías por defecto:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `API_DOCS_CLIENT_ID` | Un UUID de versión 4 que genera `uuidgen`, distinto del id del portal |
+   | `API_DOCS_REDIRECT_URIS` | `http://localhost:8000/api/oauth2-callback`: el origen con el que abres la página, seguido de `/api/oauth2-callback` |
+
+3. Crea el tenant de demostración: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'`.
+4. Corre `php artisan auth:sync-clients`, que escribe el cliente en los tenants que ya existían.
+
+Después, abre `http://localhost:8000/api/documentation?tenant=demo`, o elige el tenant en la parte superior de la página. Presiona "Authorize", deja `client_secret` vacío y entra como `manager@example.com` con la contraseña `password`. Al volver, "Try it out" llama a las rutas con el token de esa persona. Un token solo vale en su tenant: al elegir otro, autoriza de nuevo.
+
+Abre la página con el mismo origen de `API_DOCS_REDIRECT_URIS`: `localhost` y `127.0.0.1` son distintos. No definas estas variables en producción. Sin ellas la página muestra las rutas, pero nadie puede entrar desde ella.
 
 ## Conceptos
 

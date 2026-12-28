@@ -41,5 +41,7 @@
         <env name="PORTAL_CLIENT_ID" value=""/>
         <env name="PORTAL_REDIRECT_URIS" value=""/>
         <env name="PORTAL_ORIGINS" value=""/>
+        <env name="API_DOCS_CLIENT_ID" value=""/>
+        <env name="API_DOCS_REDIRECT_URIS" value=""/>
     </php>
 </phpunit>
