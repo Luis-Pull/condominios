@@ -5,7 +5,7 @@ namespace App\OrgUnits\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * A page of sites or departments.
+ * A page of a list of records. The lists of other modules extend it with their filters.
  */
 class ListRequest extends FormRequest
 {
