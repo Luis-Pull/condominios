@@ -6,8 +6,9 @@ use OpenApi\Attributes as OA;
 
 #[OA\Schema(
     schema: 'AuthenticatedUser',
-    description: 'The user of the token, with what the registry says about them. It has only the roles in force today, '
-        . 'in the timezone of each condominium. An owner or a renter has no role: they are the holders of a unit.',
+    description: 'The user of the token, with what the registry says about them. It has only the roles in force today: '
+        . 'one of a condominium, in its timezone; one of the tenant, in the timezone of any of its condominiums or of '
+        . 'the application. An owner or a renter has no role: they are the holders of a unit.',
     required: ['id', 'name', 'email', 'person', 'tenant_roles', 'site_roles'],
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),

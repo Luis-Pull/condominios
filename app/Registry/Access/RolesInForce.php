@@ -10,8 +10,9 @@ use App\Registry\Models\TenantRole;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The roles that a user has today in the tenant and in its condominiums, each on the current day of the
- * condominium. SiteAccess defines that day and the days on which a role counts.
+ * The roles that a user has today in the tenant and in its condominiums. A role of a condominium counts on the
+ * current day of that condominium, and one of the tenant on the current day of any of them or of the application.
+ * SiteAccess defines those days and when a role is in force.
  *
  * It says what to show to the user. What the user may read in a condominium is the answer of SiteAccess.
  */
