@@ -28,7 +28,10 @@ class SyncClients extends Command
         }
 
         Tenant::query()->eachById(function (Tenant $tenant) use ($platformClients, $names): void {
-            $tenant->run(fn () => $platformClients->sync());
+            $tenant->run(function () use ($platformClients): void {
+                $platformClients->revokeUnconfiguredDocumentation();
+                $platformClients->sync();
+            });
 
             if ($names !== '') {
                 $this->info("Tenant [{$tenant->id}] has the clients: {$names}.");

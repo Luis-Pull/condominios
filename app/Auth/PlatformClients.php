@@ -9,8 +9,8 @@ use InvalidArgumentException;
 /**
  * The OAuth clients of the platform: the portal, and the page of the documentation of the API. Both are public, so
  * they have no secret and must use PKCE. Each one is created only where the environment configures it, with the same id
- * in every tenant, because it is one application and Passport remembers a client by its id. The one of the documentation
- * is revoked when the environment no longer configures it; an earlier one of the portal stays.
+ * in every tenant, because it is one application and Passport remembers a client by its id. `auth:sync-clients` revokes
+ * the one of the documentation when the environment no longer configures it; an earlier one of the portal stays.
  */
 class PlatformClients
 {
@@ -25,18 +25,14 @@ class PlatformClients
     private const array GRANT_TYPES = ['authorization_code', 'refresh_token'];
 
     /**
-     * Write the configured clients in the database of the current tenant, and revoke the ones of the documentation that
-     * are not configured. To write them again changes only what is different, and does not restore a client that was
-     * revoked in the tenant.
+     * Write the configured clients in the database of the current tenant. To write them again changes only what is
+     * different, and does not restore a client that was revoked in the tenant.
      *
      * @throws InvalidArgumentException When the configuration of a client is not valid.
      */
     public function sync(): void
     {
-        $configured = $this->configured();
-        $this->revokeDocumentationExcept(array_column($configured, 'client_id'));
-
-        foreach ($configured as $settings) {
+        foreach ($this->configured() as $settings) {
             $client = Client::query()->find($settings['client_id'])
                 ?? new Client(['id' => $settings['client_id'], 'secret' => null, 'revoked' => false]);
 
@@ -49,18 +45,18 @@ class PlatformClients
     }
 
     /**
-     * Revoke the clients of the documentation that this class wrote, known by the values that it gives them. Their
-     * tokens are not changed.
+     * Revoke in the current tenant the clients of the documentation that this class wrote, known by the values that it
+     * gives them, and that are not configured. Their tokens are not changed.
      *
-     * @param  list<string>  $configuredIds
+     * @throws InvalidArgumentException When the configuration of a client is not valid.
      */
-    private function revokeDocumentationExcept(array $configuredIds): void
+    public function revokeUnconfiguredDocumentation(): void
     {
         Client::query()
             ->where('name', self::CLIENTS['documentation']['name'])
             ->where('revoked', false)
             ->whereNull(['secret', 'owner_type', 'owner_id'])
-            ->whereNotIn('id', $configuredIds)
+            ->whereNotIn('id', array_column($this->configured(), 'client_id'))
             ->get()
             ->filter(fn (Client $client): bool => $client->grant_types === self::GRANT_TYPES)
             ->each(fn (Client $client) => $client->update(['revoked' => true]));
