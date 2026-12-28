@@ -34,7 +34,7 @@ it('keeps the sites and departments of each tenant apart', function () {
     $department = Department::factory()->create(['name' => 'Finance']);
     $site = "/api/tenants/globex/org-units/sites/{$department->site_id}";
 
-    TenantUser::actingAs($globex);
+    TenantUser::actingAsManager($globex);
     getJson('/api/tenants/globex/org-units/sites')->assertOk()->assertJsonPath('data', []);
     getJson($site)->assertNotFound();
     putJson($site, ['name' => 'Taken'])->assertNotFound();
@@ -48,7 +48,7 @@ it('keeps the sites and departments of each tenant apart', function () {
     // The slug of a site of one tenant is free in the other.
     postJson('/api/tenants/globex/org-units/sites', ['name' => 'Olivos'])->assertCreated();
 
-    TenantUser::actingAs($acme);
+    TenantUser::actingAsManager($acme);
     getJson('/api/tenants/acme/org-units/sites')->assertOk()->assertJsonPath('meta.total', 2);
     getJson("/api/tenants/acme/org-units/sites/{$department->site_id}/departments")
         ->assertOk()

@@ -36,4 +36,9 @@ use OpenApi\Attributes as OA;
     description: 'The user is not of the tenant',
     content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
 )]
+#[OA\Response(
+    response: 'Forbidden',
+    description: 'The user is not of the tenant, or has no role that allows the request',
+    content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
+)]
 final class Security {}

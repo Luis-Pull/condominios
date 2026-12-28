@@ -2,13 +2,17 @@
 
 namespace App\OrgUnits\Http\Controllers;
 
+use App\Auth\Models\User;
 use App\Http\Controllers\ApiController;
 use App\OrgUnits\Http\Requests\ListRequest;
 use App\OrgUnits\Http\Requests\SiteRequest;
 use App\OrgUnits\Http\Resources\SiteResource;
 use App\OrgUnits\Models\Site;
+use App\Registry\Access\SiteAccess;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -16,13 +20,14 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class SiteController extends ApiController
 {
-    public function index(ListRequest $request): JsonResponse
+    public function index(ListRequest $request, #[CurrentUser] User $user): JsonResponse
     {
-        $sites = Site::query()->orderBy('name')->orderBy('id')->paginate($request->perPage());
+        $sites = SiteAccess::limitSites($user, Site::query())->orderBy('name')->orderBy('id')->paginate($request->perPage());
 
         return $this->paginated($sites->through(fn (Site $site): SiteResource => new SiteResource($site)));
     }
 
+    #[Authorize('create', Site::class)]
     public function store(SiteRequest $request): JsonResponse
     {
         $site = $request->write(fn (): Site => Site::query()->create($request->validated()));
@@ -30,11 +35,13 @@ class SiteController extends ApiController
         return $this->created(new SiteResource($site));
     }
 
+    #[Authorize('view', 'site')]
     public function show(Site $site): JsonResponse
     {
         return $this->success(new SiteResource($site));
     }
 
+    #[Authorize('update', 'site')]
     public function update(SiteRequest $request, Site $site): JsonResponse
     {
         $request->write(fn (): bool => $site->update($request->validated()));
@@ -42,6 +49,7 @@ class SiteController extends ApiController
         return $this->success(new SiteResource($site));
     }
 
+    #[Authorize('delete', 'site')]
     public function destroy(Site $site): JsonResponse
     {
         try {
