@@ -23,7 +23,7 @@ uses(InteractsWithTenants::class, UsesPassportKeys::class);
 beforeEach(function () {
     // The records of a test are created in this tenant, and a request to it leaves it as the current one.
     tenancy()->initialize($tenant = Tenant::factory()->create(['id' => 'acme']));
-    TenantUser::actingAs($tenant);
+    TenantUser::actingAsManager($tenant);
 });
 
 function departmentsUrl(Site $site): string

@@ -60,7 +60,7 @@ it('forgets the features of a deleted tenant and of its levels, and of no other 
 });
 
 it('forgets the features of a deleted department, and then the ones of its site', function () {
-    TenantUser::actingAs(Tenant::query()->findOrFail('acme'));
+    TenantUser::actingAsManager(Tenant::query()->findOrFail('acme'));
 
     deleteJson('/api/tenants/acme/org-units/sites/1/departments/1')->assertNoContent();
 
@@ -76,7 +76,7 @@ it('forgets the features of a deleted department, and then the ones of its site'
 });
 
 it('keeps the features of a site that is in use and cannot be deleted', function () {
-    TenantUser::actingAs(Tenant::query()->findOrFail('acme'));
+    TenantUser::actingAsManager(Tenant::query()->findOrFail('acme'));
 
     deleteJson('/api/tenants/acme/org-units/sites/1')->assertConflict();
 
