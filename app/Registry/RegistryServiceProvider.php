@@ -30,7 +30,6 @@ class RegistryServiceProvider extends ServiceProvider
         Gate::policy(Department::class, DepartmentPolicy::class);
         Gate::policy(Unit::class, UnitPolicy::class);
 
-        Gate::define('registry.view', fn (User $user, Site $site): bool => SiteAccess::for($user, $site)->entersSite());
         Gate::define('registry.manage', fn (User $user, Site $site): bool => SiteAccess::for($user, $site)->administersSite());
 
         // The scoped routes look for a building through its site, whose module does not know the registry.

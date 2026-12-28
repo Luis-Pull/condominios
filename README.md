@@ -124,7 +124,7 @@ Quien no tiene relación con un site no lo ve en el listado, y sus rutas le resp
 - **Listar sites**: `SiteAccess::limitSites($user, Site::query())` deja solo los sites a los que el usuario entra.
 - **Listar unidades**: todo listado pasa por `SiteAccess::for($user, $site)->limit(Unit::query())`. Una policy protege un registro; no filtra una lista.
 - **Proteger un registro**: `$user->can('view', $site)` y `$user->can('view', $unit)`. En una ruta, el atributo `#[Authorize('view', 'site')]` del método del controlador responde 403 antes de validar la petición.
-- **Permisos del padrón**: las rutas de `app/Registry/` los piden sobre el site de la ruta, con `can:registry.view,site` para leer (quien entra al condominio) y `can:registry.manage,site` para escribir (el gerente y quien tiene el rol `administrator` en todo el condominio, no solo en un área interna). Los define `RegistryServiceProvider`. Una prueba falla si una ruta del padrón no declara un permiso.
+- **Permisos del padrón**: las rutas de `app/Registry/` los piden sobre el site de la ruta, con `can:view,site` para leer (quien entra al condominio, según la policy del site) y `can:registry.manage,site` para escribir (el gerente y quien tiene el rol `administrator` en todo el condominio, no solo en un área interna), que define `RegistryServiceProvider`. Una prueba falla si una ruta del padrón no declara un permiso.
 - **El usuario debe venir de la base**: uno recién creado en memoria no tiene `tenant_id` hasta releerlo con `refresh()`, y sin él no hay acceso.
 
 ## Features
