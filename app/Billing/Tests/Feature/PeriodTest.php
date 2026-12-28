@@ -329,22 +329,25 @@ it('returns 409 when another request issues the period after the path finds it',
     expect($period->refresh()->due_on->toDateString())->toBe('2026-04-10');
 });
 
-it('does not delete a period between two others, which would leave a gap', function () {
+it('deletes only the latest period, and so from the last one backwards', function () {
     $site = periodsSite();
     $january = periodOf($site, 2026, 1);
     $february = periodOf($site, 2026, 2);
-    periodOf($site, 2026, 3);
+    $march = periodOf($site, 2026, 3);
+    // The later months of another condominium do not count.
+    periodOf(Site::factory()->create(), 2026, 4);
 
-    deleteJson(periodsUrl($site, $february))->assertConflict()->assertJsonPath(
-        'message',
-        'The period is between two others and cannot be deleted: the months of a condominium have no gaps.',
-    );
+    foreach ([$january, $february] as $earlier) {
+        deleteJson(periodsUrl($site, $earlier))
+            ->assertConflict()
+            ->assertJsonPath('message', 'Only the latest period of a condominium can be deleted.');
+    }
     expect(monthsOf($site))->toBe(['2026-1', '2026-2', '2026-3']);
 
-    // The first one leaves none.
-    deleteJson(periodsUrl($site, $january))->assertNoContent();
-    deleteJson(periodsUrl($site, $february))->assertNoContent();
-    expect(monthsOf($site))->toBe(['2026-3']);
+    foreach ([$march, $february, $january] as $latest) {
+        deleteJson(periodsUrl($site, $latest))->assertNoContent();
+    }
+    expect(monthsOf($site))->toBe([]);
 });
 
 it('returns 404 for a period of another condominium, and leaves it as it is', function () {
@@ -384,8 +387,8 @@ it('answers each user as their link with the condominium allows', function (Clos
     patchJson(periodsUrl($site, $period), ['due_on' => '2026-04-20'])->assertStatus($writes ? 200 : 403);
     expect($period->refresh()->due_on->toDateString())->toBe($writes ? '2026-04-20' : '2026-04-10');
 
-    postJson(periodsUrl($site), ['year' => 2026, 'month' => 4, 'due_on' => '2026-05-10'])->assertStatus($writes ? 201 : 403);
     deleteJson(periodsUrl($site, $period))->assertStatus($writes ? 204 : 403);
+    postJson(periodsUrl($site), ['year' => 2026, 'month' => 4, 'due_on' => '2026-05-10'])->assertStatus($writes ? 201 : 403);
     expect(monthsOf($site))->toBe($writes ? ['2026-4'] : ['2026-3']);
 })->with(function (): array {
     $role = fn (string $role): Closure => fn (User $user, Site $site): SiteRole => SiteRole::factory()

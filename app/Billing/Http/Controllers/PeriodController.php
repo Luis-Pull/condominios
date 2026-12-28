@@ -56,10 +56,10 @@ class PeriodController extends ApiController
                     Response::HTTP_CONFLICT,
                     'The period is not open and cannot be deleted.',
                 );
-                abort_if(
-                    $current->isBetweenOthers(),
+                abort_unless(
+                    $current->isLatest(),
                     Response::HTTP_CONFLICT,
-                    'The period is between two others and cannot be deleted: the months of a condominium have no gaps.',
+                    'Only the latest period of a condominium can be deleted.',
                 );
 
                 $current->deleteOrFail();

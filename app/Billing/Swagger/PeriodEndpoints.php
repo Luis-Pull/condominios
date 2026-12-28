@@ -219,8 +219,8 @@ final class PeriodEndpoints
 
     #[OA\Delete(
         path: '/api/tenants/{tenant}/billing/sites/{site}/periods/{period}',
-        summary: 'Delete an open period that has no expenses',
-        description: 'For the manager of the tenant, and an administrator or an accountant of the whole condominium: a role limited to one internal area only reads. Any other user gets a 403.',
+        summary: 'Delete the latest period of the site, open and without expenses',
+        description: 'Only the latest period is deleted, so the months of the site stay consecutive. For the manager of the tenant, and an administrator or an accountant of the whole condominium: a role limited to one internal area only reads. Any other user gets a 403.',
         tags: ['Periods'],
         security: [['oauth2' => []]],
         parameters: [
@@ -239,7 +239,7 @@ final class PeriodEndpoints
             ),
             new OA\Response(
                 response: 409,
-                description: 'The period is not open, has expenses, also deleted ones, or is between two others, which would leave a gap',
+                description: 'The period is not open, is not the latest one of the site, or has expenses, also deleted ones',
                 content: new OA\JsonContent(ref: '#/components/schemas/ErrorResponse'),
             ),
         ],

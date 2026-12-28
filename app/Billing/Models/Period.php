@@ -94,15 +94,14 @@ class Period extends Model
     }
 
     /**
-     * Whether the condominium has a period before this one and another after it, which would be left with a gap
-     * without it.
+     * Whether the condominium has no period after this one.
      */
-    public function isBetweenOthers(): bool
+    public function isLatest(): bool
     {
-        $periods = self::query()->where('site_id', $this->site_id);
-
-        return $periods->clone()->whereDate('starts_on', '<', $this->starts_on)->exists()
-            && $periods->clone()->whereDate('starts_on', '>', $this->starts_on)->exists();
+        return self::query()
+            ->where('site_id', $this->site_id)
+            ->whereDate('starts_on', '>', $this->starts_on)
+            ->doesntExist();
     }
 
     /**
