@@ -73,6 +73,6 @@ class DemoTenantSeeder extends Seeder
     {
         User::query()
             ->firstOrCreate(['email' => self::MANAGER_EMAIL], ['name' => 'Demo Manager', 'password' => self::MANAGER_PASSWORD])
-            ->tenantRoles()->firstOrCreate(['role' => TenantRole::ROLE_MANAGER], ['starts_on' => today()]);
+            ->tenantRoles()->firstOrCreate(['role' => TenantRole::ROLE_MANAGER], ['starts_on' => TenantRole::startDateInForceNow()]);
     }
 }

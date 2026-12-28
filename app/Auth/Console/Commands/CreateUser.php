@@ -12,7 +12,8 @@ use Illuminate\Validation\Rules\Password;
 use Symfony\Component\Console\Question\Question;
 
 /**
- * Creates a manager of a tenant: an account with the role of manager from today. A failure creates nothing.
+ * Creates a manager of a tenant: an account with the role of manager, in force immediately in every condominium.
+ * The start date that is stored can be the day before the local one. A failure creates nothing.
  *
  * The password is asked for, and is not an argument: the history of the shell and the list of processes show those.
  */
@@ -82,7 +83,7 @@ class CreateUser extends Command
 
         DB::transaction(function () use ($account, $password): void {
             User::query()->create([...$account, 'password' => $password['password']])
-                ->tenantRoles()->create(['role' => TenantRole::ROLE_MANAGER, 'starts_on' => today()]);
+                ->tenantRoles()->create(['role' => TenantRole::ROLE_MANAGER, 'starts_on' => TenantRole::startDateInForceNow()]);
         });
 
         $this->info("Manager [{$account['email']}] created in the tenant [{$tenant->id}].");

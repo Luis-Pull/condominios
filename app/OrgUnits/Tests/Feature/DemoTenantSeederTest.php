@@ -13,6 +13,7 @@ use Tests\Concerns\InteractsWithTenants;
 
 use function Pest\Laravel\assertDatabaseCount;
 use function Pest\Laravel\travel;
+use function Pest\Laravel\travelTo;
 
 uses(InteractsWithTenants::class);
 
@@ -36,7 +37,8 @@ it('creates a tenant with two sites and their departments', function () {
         ]);
 });
 
-it('creates a manager that can log in', function () {
+it('creates a manager that can log in, with a role in force in every time zone', function () {
+    travelTo(new DateTimeImmutable('2026-12-28T01:00:00Z'));
     seedDemoTenant();
 
     Tenant::query()->sole()->run(function (): void {
@@ -44,6 +46,7 @@ it('creates a manager that can log in', function () {
 
         expect($role->role)->toBe(TenantRole::ROLE_MANAGER)
             ->and($role->user_id)->toBe(User::query()->sole()->id)
+            ->and($role->starts_on->toDateString())->toBe('2026-12-27')
             ->and(Auth::validate(['email' => 'manager@example.com', 'password' => 'password']))->toBeTrue();
     });
 });

@@ -13,7 +13,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Concerns\InteractsWithTenants;
 
 use function Pest\Laravel\artisan;
-use function Pest\Laravel\freezeTime;
+use function Pest\Laravel\travelTo;
 
 uses(InteractsWithTenants::class);
 
@@ -74,8 +74,7 @@ beforeEach(function () {
     Tenant::factory()->create(['id' => 'acme']);
 });
 
-it('creates a user that is a manager from today, only in the tenant that it names', function () {
-    freezeTime();
+it('creates a user that is a manager, only in the tenant that it names', function () {
     Tenant::factory()->create(['id' => 'globex']);
 
     createManager([MANAGER_PASSWORD, MANAGER_PASSWORD])
@@ -95,10 +94,23 @@ it('creates a user that is a manager from today, only in the tenant that it name
         expect($user->email)->toBe('ana@example.com')
             ->and($user->name)->toBe('Ana Pérez')
             ->and($role->role)->toBe(TenantRole::ROLE_MANAGER)
-            ->and($role->starts_on->toDateString())->toBe(today()->toDateString())
             ->and($role->ends_on)->toBeNull();
     });
 });
+
+it('starts the role on the earliest current day in the world', function (string $now, string $startsOn) {
+    travelTo(new DateTimeImmutable($now));
+
+    createManager([MANAGER_PASSWORD, MANAGER_PASSWORD])->assertExitCode(Command::SUCCESS)->run();
+
+    inTenant('acme', function () use ($startsOn): void {
+        expect(TenantRole::query()->sole()->starts_on->toDateString())->toBe($startsOn);
+    });
+})->with([
+    'evening of the 27th in Buenos Aires' => ['2026-12-28T01:00:00Z', '2026-12-27'],
+    'last minute of the 27th at UTC-12'   => ['2026-12-28T11:59:00Z', '2026-12-27'],
+    'the 28th in the whole world'         => ['2026-12-28T12:00:00Z', '2026-12-28'],
+]);
 
 it('stores the hash of the password', function () {
     createManager([MANAGER_PASSWORD, MANAGER_PASSWORD])->assertExitCode(Command::SUCCESS)->run();
