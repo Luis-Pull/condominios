@@ -12,8 +12,8 @@ use Stancl\Tenancy\Tenancy;
 use Throwable;
 
 /**
- * Creates and migrates the database of a new tenant. A tenant exists only with its database ready:
- * a failure removes the tenant and what was created for it.
+ * Creates and migrates the database of a new tenant, and writes in it the client of the portal when the environment
+ * configures one. A tenant exists only with its database ready: a failure removes the tenant and what was created for it.
  */
 class ProvisionTenant
 {
