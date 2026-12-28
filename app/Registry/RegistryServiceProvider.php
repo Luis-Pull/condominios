@@ -36,6 +36,7 @@ class RegistryServiceProvider extends ServiceProvider
         // The scoped routes look for these records through their site, whose module does not know the registry.
         Site::resolveRelationUsing('buildings', fn (Site $site): HasMany => $site->hasMany(Building::class));
         Site::resolveRelationUsing('commonAreas', fn (Site $site): HasMany => $site->hasMany(CommonArea::class));
+        Site::resolveRelationUsing('units', fn (Site $site): HasMany => $site->hasMany(Unit::class));
 
         if (! $this->app->routesAreCached()) {
             Route::middleware('tenant.api')
