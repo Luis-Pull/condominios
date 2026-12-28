@@ -2,6 +2,7 @@
 
 namespace App\Collections\Database\Factories;
 
+use App\Auth\Models\User;
 use App\Collections\Models\BankAccount;
 use App\Collections\Models\BankStatementImport;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -28,7 +29,7 @@ class BankStatementImportFactory extends Factory
             'rows_total'      => 0,
             'rows_imported'   => 0,
             'rows_duplicated' => 0,
-            'imported_by'     => fake()->randomNumber(6),
+            'imported_by'     => User::factory(),
         ];
     }
 }

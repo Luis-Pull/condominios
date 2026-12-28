@@ -14,7 +14,6 @@ return new class extends Migration
         Schema::create('REG_tenant_roles', function (Blueprint $table) {
             $table->id();
             $table->string('tenant_id', 63)->default(tenant('id'));
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('user_id');
             $table->string('role');
             $table->date('starts_on');

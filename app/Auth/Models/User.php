@@ -4,9 +4,14 @@ namespace App\Auth\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Auth\Database\Factories\UserFactory;
+use App\Registry\Models\Person;
+use App\Registry\Models\SiteRole;
+use App\Registry\Models\TenantRole;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -29,6 +34,32 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * The person of the registry that the account belongs to. A manager or an accountant can have none.
+     *
+     * @return HasOne<Person, $this>
+     */
+    public function person(): HasOne
+    {
+        return $this->hasOne(Person::class);
+    }
+
+    /**
+     * @return HasMany<SiteRole, $this>
+     */
+    public function siteRoles(): HasMany
+    {
+        return $this->hasMany(SiteRole::class);
+    }
+
+    /**
+     * @return HasMany<TenantRole, $this>
+     */
+    public function tenantRoles(): HasMany
+    {
+        return $this->hasMany(TenantRole::class);
+    }
 
     /**
      * Get the attributes that should be cast.

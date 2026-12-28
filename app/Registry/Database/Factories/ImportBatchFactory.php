@@ -2,6 +2,7 @@
 
 namespace App\Registry\Database\Factories;
 
+use App\Auth\Models\User;
 use App\OrgUnits\Models\Site;
 use App\Registry\Models\ImportBatch;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -28,7 +29,7 @@ class ImportBatchFactory extends Factory
             'status'        => ImportBatch::STATUS_UPLOADED,
             'rows_total'    => 0,
             'rows_rejected' => 0,
-            'imported_by'   => fake()->randomNumber(6),
+            'imported_by'   => User::factory(),
         ];
     }
 }

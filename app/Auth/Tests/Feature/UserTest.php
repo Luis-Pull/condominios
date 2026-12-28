@@ -83,3 +83,36 @@ it('keeps each token in the database of its tenant when one process serves sever
         ->and($acme->run($acceptsToken))->toBeTrue()
         ->and($globex->run($acceptsToken))->toBeFalse();
 });
+
+it('has a foreign key in every column of a module that names a user', function () {
+    $columns = [];
+    $keys = [];
+
+    Tenant::factory()->create()->run(function () use (&$columns, &$keys): void {
+        // The tables of the modules have a prefix; the ones of the framework and the packages do not.
+        $tables = array_filter(
+            Schema::getTableListing(schemaQualified: false),
+            fn (string $table): bool => preg_match('/^[A-Z]{3}_/', $table) === 1,
+        );
+
+        foreach ($tables as $table) {
+            foreach (Schema::getColumnListing($table) as $column) {
+                if (preg_match('/(^|_)(user_id|by)$/', $column) === 1) {
+                    $columns[] = "{$table}.{$column}";
+                }
+            }
+
+            foreach (Schema::getForeignKeys($table) as $key) {
+                if ($key['foreign_table'] === 'users') {
+                    expect($key['columns'][0])->toBe('tenant_id')
+                        ->and($key['foreign_columns'])->toBe(['tenant_id', 'id'])
+                        ->and($key['on_delete'])->toBe('restrict');
+                    $keys[] = "{$table}.{$key['columns'][1]}";
+                }
+            }
+        }
+    });
+
+    expect($columns)->not->toBeEmpty()
+        ->and($keys)->toEqualCanonicalizing($columns);
+});

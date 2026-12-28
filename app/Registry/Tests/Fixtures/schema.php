@@ -3,6 +3,7 @@
 /*
 | The tables of the registry in PostgreSQL, as the catalog describes them for the tenant `t1`. They come from
 | the DDL of the adopted design of the database, not from the migrations: a difference is a defect of a migration.
+| The design left the references to `users` without a key until the authentication was decided: here they have it.
 */
 
 return [
@@ -56,9 +57,10 @@ return [
             'deleted_at'      => 'timestamp(0) without time zone',
         ],
         'constraints' => [
-            'REG_people_key_unique'     => 'UNIQUE (tenant_id, id)',
-            'REG_people_pkey'           => 'PRIMARY KEY (id)',
-            'REG_people_user_id_unique' => 'UNIQUE (tenant_id, user_id)',
+            'REG_people_key_unique'      => 'UNIQUE (tenant_id, id)',
+            'REG_people_pkey'            => 'PRIMARY KEY (id)',
+            'REG_people_user_id_foreign' => 'FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
+            'REG_people_user_id_unique'  => 'UNIQUE (tenant_id, user_id)',
         ],
         'indexes' => [
             'REG_people_document_number_unique' => 'CREATE UNIQUE INDEX "REG_people_document_number_unique" ON public."REG_people" USING btree (tenant_id, document_number) WHERE (document_number IS NOT NULL)',
@@ -83,6 +85,7 @@ return [
             'REG_site_roles_pkey'                                       => 'PRIMARY KEY (id)',
             'REG_site_roles_site_id_foreign'                            => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
             'REG_site_roles_site_user_role_department_starts_on_unique' => 'UNIQUE NULLS NOT DISTINCT (tenant_id, site_id, user_id, role, department_id, starts_on)',
+            'REG_site_roles_user_id_foreign'                            => 'FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
         ],
         'indexes' => [],
     ],
@@ -98,9 +101,10 @@ return [
             'updated_at' => 'timestamp(0) without time zone',
         ],
         'constraints' => [
-            'REG_tenant_roles_key_unique'   => 'UNIQUE (tenant_id, user_id, role, starts_on)',
-            'REG_tenant_roles_pkey'         => 'PRIMARY KEY (id)',
-            'REG_tenant_roles_scope_unique' => 'UNIQUE (tenant_id, id)',
+            'REG_tenant_roles_key_unique'      => 'UNIQUE (tenant_id, user_id, role, starts_on)',
+            'REG_tenant_roles_pkey'            => 'PRIMARY KEY (id)',
+            'REG_tenant_roles_scope_unique'    => 'UNIQUE (tenant_id, id)',
+            'REG_tenant_roles_user_id_foreign' => 'FOREIGN KEY (tenant_id, user_id) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
         ],
         'indexes' => [],
     ],
@@ -120,9 +124,10 @@ return [
             'updated_at'    => 'timestamp(0) without time zone',
         ],
         'constraints' => [
-            'REG_import_batches_key_unique'      => 'UNIQUE (tenant_id, site_id, id)',
-            'REG_import_batches_pkey'            => 'PRIMARY KEY (id)',
-            'REG_import_batches_site_id_foreign' => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
+            'REG_import_batches_imported_by_foreign' => 'FOREIGN KEY (tenant_id, imported_by) REFERENCES users(tenant_id, id) ON DELETE RESTRICT',
+            'REG_import_batches_key_unique'          => 'UNIQUE (tenant_id, site_id, id)',
+            'REG_import_batches_pkey'                => 'PRIMARY KEY (id)',
+            'REG_import_batches_site_id_foreign'     => 'FOREIGN KEY (tenant_id, site_id) REFERENCES "ORG_sites"(tenant_id, id) ON DELETE RESTRICT',
         ],
         'indexes' => [],
     ],

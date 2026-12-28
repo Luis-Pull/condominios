@@ -25,7 +25,6 @@ return new class extends Migration
             $table->string('status');
             $table->string('error')->nullable();
             $table->timestamp('sent_at')->nullable();
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
 

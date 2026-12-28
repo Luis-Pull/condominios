@@ -21,7 +21,6 @@ return new class extends Migration
             $table->decimal('total_amount', 14, 2);
             $table->string('status');
             $table->text('notes')->nullable();
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('approved_by');
             $table->timestamps();
 

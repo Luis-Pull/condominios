@@ -2,6 +2,7 @@
 
 namespace App\Billing\Database\Factories;
 
+use App\Auth\Models\User;
 use App\Billing\Models\Fund;
 use App\Billing\Models\FundMovement;
 use App\Billing\Models\Period;
@@ -29,7 +30,7 @@ class FundMovementFactory extends Factory
             'type'        => FundMovement::TYPE_OPENING,
             'amount'      => '1000.00',
             'occurred_on' => '2026-01-01',
-            'created_by'  => fake()->randomNumber(6),
+            'created_by'  => User::factory(),
         ];
     }
 }

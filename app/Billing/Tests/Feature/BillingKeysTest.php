@@ -24,6 +24,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\InteractsWithTenants;
+use Tests\Support\UserReference;
 
 use function Pest\Laravel\assertDatabaseCount;
 use function Pest\Laravel\assertModelExists;
@@ -139,6 +140,17 @@ it('rejects a reference to a record of another site', function () {
         ->and(fn () => PeriodAdjustment::factory()->for(Period::factory(), 'appliedPeriod')->create())->toThrow($isForeignKeyError)
         ->and(fn () => FundMovement::factory()->for(PaymentAllocation::factory())->create())->toThrow($isForeignKeyError)
         ->and(fn () => FundMovement::factory()->for(FundMovement::factory(), 'relatedMovement')->create())->toThrow($isForeignKeyError);
+});
+
+it('names only users of its tenant, which cannot be deleted', function () {
+    UserReference::assertEnforced(Period::factory(), 'issued_by');
+    UserReference::assertEnforced(Period::factory(), 'approved_by');
+    UserReference::assertEnforced(Period::factory(), 'closed_by');
+    UserReference::assertEnforced(Budget::factory(), 'approved_by');
+    UserReference::assertEnforced(Expense::factory(), 'created_by');
+    UserReference::assertEnforced(ExpensePayment::factory(), 'created_by');
+    UserReference::assertEnforced(PeriodAdjustment::factory(), 'created_by');
+    UserReference::assertEnforced(FundMovement::factory(), 'created_by');
 });
 
 it('rejects a row that names another tenant', function () {

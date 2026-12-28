@@ -24,7 +24,6 @@ return new class extends Migration
             $table->decimal('amount', 14, 2);
             $table->string('method');
             $table->string('reference')->nullable();
-            // No foreign key: the users are not in the database of the tenant.
             $table->unsignedBigInteger('created_by');
             $table->timestamps();
 

@@ -2,6 +2,7 @@
 
 namespace App\Billing\Database\Factories;
 
+use App\Auth\Models\User;
 use App\Billing\Models\Expense;
 use App\Billing\Models\ExpensePayment;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -29,7 +30,7 @@ class ExpensePaymentFactory extends Factory
             'paid_on'    => '2026-01-20',
             'amount'     => '1500.00',
             'method'     => ExpensePayment::METHOD_TRANSFER,
-            'created_by' => fake()->randomNumber(6),
+            'created_by' => User::factory(),
         ];
     }
 }
