@@ -277,3 +277,39 @@ it('answers 400 when the portal requests the page of approval, which does not ex
     startNewProcess();
     get(authorizeUrl('acme', ['prompt' => 'consent']))->assertBadRequest();
 });
+
+it('revokes the access token and its refresh token on logout, and no others', function () {
+    Tenant::query()->findOrFail('acme')->run(fn () => User::factory()->create(['email' => 'eva@example.com']));
+
+    $loggedOut = tokensOf(exchangeCode('acme', codeFor('acme', 'ana@example.com')));
+    $others = [];
+
+    // Another device of Ana, another user of the tenant, and Ben, who has in globex the id of Ana.
+    foreach ([['acme', 'ana@example.com'], ['acme', 'eva@example.com'], ['globex', 'ben@example.com']] as [$tenant, $email]) {
+        startNewProcess();
+        post("/tenants/{$tenant}/logout");
+        $others[] = [$tenant, $email, tokensOf(exchangeCode($tenant, codeFor($tenant, $email)))];
+    }
+
+    startNewProcess();
+    withToken($loggedOut['access_token'])->postJson('/api/tenants/acme/auth/logout')->assertNoContent();
+
+    requestUser('acme', $loggedOut['access_token'])->assertUnauthorized();
+    requestToken('acme', ['grant_type' => 'refresh_token', 'refresh_token' => $loggedOut['refresh_token']])
+        ->assertBadRequest()
+        ->assertJsonPath('error', 'invalid_grant');
+
+    foreach ($others as [$tenant, $email, $tokens]) {
+        requestUser($tenant, $tokens['access_token'])->assertOk()->assertExactJson(['email' => $email]);
+        tokensOf(requestToken($tenant, ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]));
+    }
+});
+
+it('does not log out with the token of another tenant', function () {
+    $tokens = tokensOf(exchangeCode('acme', codeFor('acme', 'ana@example.com')));
+
+    startNewProcess();
+    withToken($tokens['access_token'])->postJson('/api/tenants/globex/auth/logout')->assertUnauthorized();
+
+    requestUser('acme', $tokens['access_token'])->assertOk();
+});
