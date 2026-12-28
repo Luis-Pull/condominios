@@ -37,8 +37,9 @@ final readonly class RolesInForce
         $sitesByDay = Site::query()->get()
             ->groupBy(fn (Site $site): string => SiteAccess::today($condominiums->get($site->id)));
 
-        // A role of the tenant is in force when it is in at least one site. A tenant can have no sites yet.
-        $tenantDays = $sitesByDay->isEmpty() ? [SiteAccess::today(null)] : $sitesByDay->keys()->all();
+        // A role of the tenant is in force when it is in at least one site, or on the day of the application, which
+        // is the one of SiteAccess::managesTenant().
+        $tenantDays = $sitesByDay->keys()->push(SiteAccess::today(null))->unique()->all();
 
         $tenantRoles = TenantRole::query()
             ->where('tenant_id', $user->tenant_id)

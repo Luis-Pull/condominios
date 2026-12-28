@@ -149,3 +149,17 @@ it('shows the manager of a tenant that has no condominiums yet', function () {
 
     getJson('/api/tenants/acme/auth/me')->assertOk()->assertJsonPath('data.tenant_roles.0.role', 'manager');
 });
+
+it('shows a manager from the day on which they may create a site', function () {
+    // It is 16 June in the timezone of the application, and still 15 June in the only condominium.
+    travelTo('2026-06-16 00:30:00');
+
+    $user = actingInAcme(function (User $user): void {
+        $site = Site::factory()->create();
+        Condominium::factory()->for($site)->create(['timezone' => 'America/Argentina/Buenos_Aires']);
+        TenantRole::factory()->for($user)->create(['starts_on' => '2026-06-16']);
+    });
+
+    expect(Tenant::query()->findOrFail('acme')->run(fn (): bool => $user->can('create', Site::class)))->toBeTrue();
+    getJson('/api/tenants/acme/auth/me')->assertOk()->assertJsonPath('data.tenant_roles.0.role', 'manager');
+});
