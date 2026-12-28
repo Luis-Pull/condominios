@@ -40,6 +40,8 @@ class Period extends Model
 
     public const string STATUS_CLOSED = 'closed';
 
+    public const array STATUSES = [self::STATUS_OPEN, self::STATUS_ISSUED, self::STATUS_CLOSED];
+
     /** @use HasFactory<PeriodFactory> */
     use HasFactory;
 
@@ -89,6 +91,17 @@ class Period extends Model
     public function adjustments(): HasMany
     {
         return $this->hasMany(PeriodAdjustment::class);
+    }
+
+    /**
+     * Whether the condominium has no period after this one.
+     */
+    public function isLatest(): bool
+    {
+        return self::query()
+            ->where('site_id', $this->site_id)
+            ->whereDate('starts_on', '>', $this->starts_on)
+            ->doesntExist();
     }
 
     /**
