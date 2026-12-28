@@ -3,6 +3,7 @@
 use App\Auth\Models\User;
 use App\Billing\Models\Expense;
 use App\Billing\Models\Supplier;
+use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Registry\Models\Person;
 use App\Registry\Models\SiteRole;
@@ -261,6 +262,17 @@ it('allows each role what it may do with the catalog', function (?string $role, 
     'nobody'        => [null, false, false, false],
 ]);
 
+it('lets a role limited to one internal area read the catalog, and create nothing', function (string $role) {
+    $supplier = Supplier::factory()->create();
+    SiteRole::factory()->for(actingWithRole(null))->for(Department::factory())->create(['role' => $role]);
+
+    getJson(SUPPLIERS)->assertOk()->assertJsonPath('data.*.id', [$supplier->id]);
+    getJson(SUPPLIERS . '/' . $supplier->id)->assertOk();
+    postJson(SUPPLIERS, ['name' => 'Norte'])->assertForbidden();
+
+    expect(Supplier::query()->count())->toBe(1);
+})->with([SiteRole::ROLE_ADMINISTRATOR, SiteRole::ROLE_ACCOUNTANT]);
+
 it('shares one catalog between the condominiums of the tenant', function () {
     [$olivos, $aromos] = Site::factory()->count(2)->create();
     SiteRole::factory()->for($olivos)->for(actingWithRole(null))->create(['role' => SiteRole::ROLE_ACCOUNTANT]);
@@ -296,4 +308,22 @@ it('asks for a permission in every route of the module', function () {
 
     expect($routes)->not->toBeEmpty()
         ->and($open)->toBe([]);
+});
+
+it('documents the 403 of the routes, which require a role', function () {
+    config([
+        'l5-swagger.defaults.generate_always' => true,
+        'l5-swagger.defaults.paths.docs'      => storage_path('framework/testing/api-docs'),
+    ]);
+
+    $documentation = getJson('/api/docs')->assertOk();
+
+    $responses = collect($documentation->collect('paths'))
+        ->filter(fn (mixed $operations, string $path): bool => str_contains($path, '/billing/suppliers'))
+        ->flatMap(fn (mixed $operations, string $path): array => array_map(fn (string $method): string => "{$path}.{$method}", array_keys((array) $operations)))
+        ->map(fn (string $endpoint): mixed => $documentation->json("paths.{$endpoint}.responses.403.\$ref"))
+        ->values()
+        ->all();
+
+    expect($responses)->toBe(array_fill(0, 6, '#/components/responses/Forbidden'));
 });

@@ -14,10 +14,12 @@ final readonly class TenantAccess
 {
     /**
      * @param  list<string>  $siteRoles  The roles of the user in any condominium
+     * @param  list<string>  $wholeSiteRoles  The ones of them that are of a whole condominium, not of one area
      */
     private function __construct(
         public bool $isTenantManager,
         public array $siteRoles,
+        public array $wholeSiteRoles,
     ) {}
 
     /**
@@ -28,19 +30,30 @@ final readonly class TenantAccess
     public static function for(User $user): self
     {
         $roles = RolesInForce::for($user);
+        $siteRoles = collect($roles->siteRoles);
+        $wholeSiteRoles = $siteRoles->filter(fn (SiteRole $role): bool => $role->department_id === null);
 
         return new self(
             collect($roles->tenantRoles)->contains(fn (TenantRole $role): bool => $role->role === TenantRole::ROLE_MANAGER),
-            array_values(collect($roles->siteRoles)->map(fn (SiteRole $role): string => $role->role)->unique()->all()),
+            array_values($siteRoles->map(fn (SiteRole $role): string => $role->role)->unique()->all()),
+            array_values($wholeSiteRoles->map(fn (SiteRole $role): string => $role->role)->unique()->all()),
         );
     }
 
     /**
-     * Whether the user is a manager of the tenant, or has one of the roles in any condominium.
+     * Whether the user is a manager of the tenant, or has one of the roles in any condominium, also in one area of it.
      */
     public function holds(string ...$roles): bool
     {
         return $this->isTenantManager || array_intersect($this->siteRoles, $roles) !== [];
+    }
+
+    /**
+     * Whether the user is a manager of the tenant, or has one of the roles in the whole of any condominium.
+     */
+    public function holdsInWholeSite(string ...$roles): bool
+    {
+        return $this->isTenantManager || array_intersect($this->wholeSiteRoles, $roles) !== [];
     }
 
     /**

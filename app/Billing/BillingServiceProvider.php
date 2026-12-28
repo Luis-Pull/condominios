@@ -52,7 +52,7 @@ class BillingServiceProvider extends ServiceProvider
         Gate::define(self::VIEW_CATALOG, fn (User $user): bool => TenantAccess::for($user)->seesWholeSite());
 
         Gate::define(self::CREATE_CATALOG, fn (User $user): bool => TenantAccess::for($user)
-            ->holds(SiteRole::ROLE_ADMINISTRATOR, SiteRole::ROLE_ACCOUNTANT));
+            ->holdsInWholeSite(SiteRole::ROLE_ADMINISTRATOR, SiteRole::ROLE_ACCOUNTANT));
 
         Gate::define(self::MANAGE_CATALOG, fn (User $user): bool => TenantAccess::for($user)->isTenantManager);
     }

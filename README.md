@@ -127,8 +127,8 @@ Quien no tiene relación con un site no lo ve en el listado, y sus rutas le resp
 - **Listar sites**: `SiteAccess::limitSites($user, Site::query())` deja solo los sites a los que el usuario entra.
 - **Listar unidades**: todo listado pasa por `SiteAccess::for($user, $site)->limit(Unit::query())`. Una policy protege un registro; no filtra una lista.
 - **Proteger un registro**: `$user->can('view', $site)` y `$user->can('view', $unit)`. En una ruta, el atributo `#[Authorize('view', 'site')]` del método del controlador responde 403 antes de validar la petición.
-- **Lo que comparten todos los condominios**: un registro del tenant, como un proveedor, no tiene site. `App\Registry\Access\TenantAccess::for($user)` dice si el usuario es gerente (`isTenantManager`) o si tiene un rol en algún condominio (`holds()`, `seesWholeSite()`).
-- **Permisos de Liquidación**: `BillingServiceProvider` los define y cada ruta de `billing` pide el suyo con el middleware `can`; una prueba falla si una no lo hace. Los proveedores los lee quien ve todas las unidades de algún condominio; los crean el gerente, la administración y el contador; los edita, desactiva y borra solo el gerente.
+- **Lo que comparten todos los condominios**: un registro del tenant, como un proveedor, no tiene site. `App\Registry\Access\TenantAccess::for($user)` dice si el usuario es gerente (`isTenantManager`) o si tiene un rol en algún condominio (`holds()`, `seesWholeSite()`); `holdsInWholeSite()` no cuenta los roles de una sola área.
+- **Permisos de Liquidación**: `BillingServiceProvider` los define y cada ruta de `billing` pide el suyo con el middleware `can`; una prueba falla si una no lo hace. Los proveedores los lee quien ve todas las unidades de algún condominio; los crean el gerente, y la administración y el contador de todo un condominio, no los de una sola área; los edita, desactiva y borra solo el gerente.
 - **El usuario debe venir de la base**: uno recién creado en memoria no tiene `tenant_id` hasta releerlo con `refresh()`, y sin él no hay acceso.
 
 ## Features

@@ -1,6 +1,7 @@
 <?php
 
 use App\Auth\Models\User;
+use App\OrgUnits\Models\Department;
 use App\OrgUnits\Models\Site;
 use App\Registry\Access\TenantAccess;
 use App\Registry\Models\Condominium;
@@ -34,6 +35,18 @@ it('joins the roles of a user in every condominium', function () {
         ->and($access->seesWholeSite())->toBeTrue();
 });
 
+it('tells the roles of a whole condominium from the ones of one area', function () {
+    $user = User::factory()->create()->refresh();
+    SiteRole::factory()->for($user)->for(Department::factory())->create(['role' => SiteRole::ROLE_ADMINISTRATOR]);
+    SiteRole::factory()->for($user)->create(['role' => SiteRole::ROLE_TREASURER]);
+
+    $access = TenantAccess::for($user);
+
+    expect($access->holds(SiteRole::ROLE_ADMINISTRATOR))->toBeTrue()
+        ->and($access->holdsInWholeSite(SiteRole::ROLE_ADMINISTRATOR))->toBeFalse()
+        ->and($access->holdsInWholeSite(SiteRole::ROLE_TREASURER))->toBeTrue();
+});
+
 it('gives a manager every role, also in a tenant without condominiums', function () {
     $user = User::factory()->create()->refresh();
     TenantRole::factory()->for($user)->create();
@@ -43,6 +56,7 @@ it('gives a manager every role, also in a tenant without condominiums', function
     expect(Site::query()->count())->toBe(0)
         ->and($access->isTenantManager)->toBeTrue()
         ->and($access->holds(SiteRole::ROLE_ACCOUNTANT))->toBeTrue()
+        ->and($access->holdsInWholeSite(SiteRole::ROLE_ACCOUNTANT))->toBeTrue()
         ->and($access->seesWholeSite())->toBeTrue();
 });
 

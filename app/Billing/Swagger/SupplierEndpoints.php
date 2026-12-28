@@ -72,7 +72,7 @@ final class SupplierEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist',
@@ -90,7 +90,7 @@ final class SupplierEndpoints
     #[OA\Post(
         path: '/api/tenants/{tenant}/billing/suppliers',
         summary: 'Create a supplier',
-        description: 'Requires the role of manager of the tenant, or of administrator or accountant in any of its condominiums. Without it the answer is 403.',
+        description: 'Requires the role of manager of the tenant, or of administrator or accountant of a whole condominium, in any of them: a role limited to one internal area does not create. Without it the answer is 403.',
         tags: ['Suppliers'],
         security: [['oauth2' => []]],
         parameters: [
@@ -112,7 +112,7 @@ final class SupplierEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist',
@@ -149,7 +149,7 @@ final class SupplierEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such supplier',
@@ -182,7 +182,7 @@ final class SupplierEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such supplier',
@@ -218,7 +218,7 @@ final class SupplierEndpoints
                 ]),
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such supplier',
@@ -246,7 +246,7 @@ final class SupplierEndpoints
         responses: [
             new OA\Response(response: 204, description: 'The supplier is deleted'),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthenticated'),
-            new OA\Response(response: 403, ref: '#/components/responses/UserOfAnotherTenant'),
+            new OA\Response(response: 403, ref: '#/components/responses/Forbidden'),
             new OA\Response(
                 response: 404,
                 description: 'The tenant does not exist, or it has no such supplier',
