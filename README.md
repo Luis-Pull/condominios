@@ -85,7 +85,8 @@ Los edificios, unidades (departamentos, cocheras, bauleras) y áreas comunes for
 Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se identifica por la ruta: `/api/tenants/{tenant}` en la API y `/tenants/{tenant}` en las páginas del login y OAuth. La base de un tenant guarda también sus usuarios, y los clientes y tokens OAuth de Laravel Passport: el mismo correo en dos tenants son dos cuentas, y un token solo vale en el tenant que lo emitió. La base central guarda la tabla `tenants`, las sesiones, la caché, las colas y las features de Pennant. Lo implementa `app/Tenancy/` con `stancl/tenancy`.
 
 - **Crear un tenant**: `php artisan tenants:create acme "Acme"` crea el tenant con su base de datos y corre sus migraciones. Si falla, no crea nada y termina con un código distinto de cero.
-- **Tenant de demostración**: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'` crea el tenant `demo` con dos sites y sus departments. Volver a correrlo crea lo que falte y no cambia lo que ya existe. En producción se niega y no crea nada. Si ya tenías un tenant `demo`, corre antes `php artisan tenants:migrate`.
+- **Crear un gerente de un tenant**: `php artisan users:create acme ana@example.com "Ana Pérez" --manager` crea su cuenta y le da el rol de gerente, vigente de inmediato en todos los condominios; por las zonas horarias, la fecha de inicio que se guarda puede ser la del día anterior al local. Pide la contraseña dos veces, sin mostrarla; no se pasa como argumento, y con `--no-interaction` el comando falla. El correo va en minúsculas. Falla sin crear nada si el tenant no existe o ya tiene un usuario con ese correo.
+- **Tenant de demostración**: `php artisan db:seed --class='App\OrgUnits\Database\Seeders\DemoTenantSeeder'` crea el tenant `demo` con dos sites, sus departments y un gerente, `manager@example.com` con la contraseña `password`. Volver a correrlo crea lo que falte y no cambia lo que ya existe. En producción se niega y no crea nada. Si ya tenías un tenant `demo`, corre antes `php artisan tenants:migrate`.
 - **Id del tenant**: minúsculas, dígitos y guiones, sin empezar con guion; no puede ser `0`. El nombre de su base de datos no puede pasar de 63 caracteres, el límite de PostgreSQL, así que quedan 44 para el id.
 - **Rutas de un tenant**: van bajo `api/tenants/{tenant}` con el middleware `IdentifyTenant`. Las páginas para el navegador, bajo `tenants/{tenant}` con `IdentifyTenant` y el grupo `web`, que ata la sesión a su tenant: al pasar a otro, la sesión se descarta.
 - **Migraciones de un tenant**: van en `app/<Módulo>/Database/Migrations/Tenant/` y corren al crear el tenant; `php artisan tenants:migrate` las corre en los que ya existen. Las de la base central van en `app/<Módulo>/Database/Migrations/`.
@@ -96,6 +97,21 @@ Cada tenant tiene su propia base de datos, `condominios_tenant_<id>`, y se ident
 - **Intentos de login**: 5 por minuto para una cuenta desde una dirección, y 30 por minuto desde una dirección.
 - **Caché**: es compartida. Una clave con datos de un tenant debe incluir su id.
 - **Pruebas**: una prueba que crea tenants usa `Tests\Concerns\InteractsWithTenants` en lugar de `RefreshDatabase`, porque PostgreSQL no crea una base de datos dentro de una transacción.
+
+## Acceso a un condominio
+
+Qué puede leer un usuario en un condominio sale del padrón. Lo resuelve `App\Registry\Access\SiteAccess` con los roles y las unidades vigentes ese día, el primero y el último incluidos. El día es el de la zona horaria del condominio (`REG_condominiums.timezone`), o el de la aplicación si el site no tiene fila en esa tabla. Los niveles se suman. Ninguna ruta lo usa todavía.
+
+| Quién | De dónde sale | Qué lee |
+| --- | --- | --- |
+| Gerente de la administradora | `REG_tenant_roles` | Todas las unidades de todos los condominios |
+| Administración, contador, tesorero, comité, encargado | `REG_site_roles` | Todas las unidades de ese condominio |
+| Personal (`staff`) | `REG_site_roles` | Entra al condominio, sin ver unidades |
+| Propietario, inquilino, ocupante | `REG_unit_holders`, por su persona en `REG_people` | Solo sus unidades |
+
+- **Listar unidades**: todo listado pasa por `SiteAccess::for($user, $site)->limit(Unit::query())`. Una policy protege un registro; no filtra una lista.
+- **Proteger un registro**: `$user->can('view', $site)` y `$user->can('view', $unit)`.
+- **El usuario debe venir de la base**: uno recién creado en memoria no tiene `tenant_id` hasta releerlo con `refresh()`, y sin él no hay acceso.
 
 ## Features
 

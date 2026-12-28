@@ -2,6 +2,7 @@
 
 namespace App\Auth;
 
+use App\Auth\Console\Commands\CreateUser;
 use App\Auth\Console\Commands\SyncClients;
 use App\Auth\Http\Middleware\ScopeSessionToTenant;
 use App\Auth\Models\Client;
@@ -42,7 +43,7 @@ class AuthServiceProvider extends ServiceProvider
         // The tables of a tenant are not here: tenants:migrate reads them from the paths of config/tenancy.php.
         $this->loadMigrationsFrom(__DIR__ . '/Database/Migrations');
         $this->loadViewsFrom(__DIR__ . '/resources/views', 'auth');
-        $this->commands([SyncClients::class]);
+        $this->commands([CreateUser::class, SyncClients::class]);
 
         Passport::useClientModel(Client::class);
         // Every client is of the platform and needs no approval, so there is no page to ask for it.
