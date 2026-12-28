@@ -53,7 +53,7 @@ final readonly class SiteAccess
      */
     public static function for(User $user, Site $site, ?CarbonInterface $on = null): self
     {
-        $day = ($on ?? Carbon::today(Condominium::query()->find($site->id)?->timezone))->toDateString();
+        $day = $on?->toDateString() ?? self::today(Condominium::query()->find($site->id));
 
         $siteRoles = self::siteRolesOf($user, $day)->where('site_id', $site->id)->get();
 
@@ -212,11 +212,21 @@ final readonly class SiteAccess
     }
 
     /**
+     * The current day in a condominium, or in the timezone of the application for a site without one.
+     */
+    public static function today(?Condominium $condominium): string
+    {
+        return Carbon::today($condominium?->timezone)->toDateString();
+    }
+
+    /**
+     * Limit a query to what counts on a day: from its first day to its last one, both included.
+     *
      * @template TModel of TenantRole|SiteRole|UnitHolder
      *
      * @param  Builder<TModel>  $query
      */
-    private static function inForce(Builder $query, string $day): void
+    public static function inForce(Builder $query, string $day): void
     {
         $query->whereDate('starts_on', '<=', $day)
             ->where(fn (Builder $end) => $end->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day));
